@@ -7,6 +7,7 @@ import { toFaDigits } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { Banner, BusinessImage } from "@/components/ui";
 import { ListSort, SearchFilterValues, formatDistance, runBusinessSearch, useSearchFilters } from "@/components/SearchFilters";
+import { LimeSpinner } from "@/components/SubHeader";
 
 /**
  * The Flutter list page shown for a category, «کسب‌وکارهای نزدیک شما» and
@@ -98,7 +99,7 @@ export default function BusinessListPage({
       </div>
 
       {error && <div className="mt-4"><Banner>{error}</Banner></div>}
-      {loading && <p className="mt-6 text-center text-sm text-gray-500">در حال بارگذاری...</p>}
+      {loading && <LimeSpinner />}
 
       {!loading && list.length === 0 ? (
         <div className="card mt-6 rounded-2xl p-8 text-center shadow-sm">

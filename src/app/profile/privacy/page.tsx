@@ -1,3 +1,5 @@
+import { SubHeader, SubPage } from "@/components/SubHeader";
+
 export const metadata = { title: "سیاست حفظ حریم خصوصی | اتار" };
 
 const SECTIONS: [string, string][] = [
@@ -11,16 +13,22 @@ const SECTIONS: [string, string][] = [
   ["تغییرات این سیاست", "ممکن است با اضافه شدن امکانات جدید به اتار، این سیاست حفظ حریم خصوصی نیز تغییر کند. در صورت ایجاد تغییرات مهم، نسخه جدید این صفحه منتشر می‌شود و تاریخ آخرین به‌روزرسانی در بالای صفحه درج خواهد شد."],
 ];
 
+// Flutter privacy page (verified in-app 2026-12-05): plain white text
+// page — intro paragraph, then BOLD BLACK right-aligned section headings
+// with regular paragraphs. No cards, no purple headings.
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-[430px] lg:max-w-[640px]">
-      <h1 className="mb-4 text-xl font-extrabold">سیاست حفظ حریم خصوصی</h1>
-      <div className="card space-y-4 rounded-2xl p-5 shadow-sm">
-        <p className="text-[15px] leading-8">نحوه جمع‌آوری، استفاده، نگهداری و حفاظت از اطلاعات کاربران در سیاست حریم خصوصی اتار توضیح داده شده است. استفاده از اتار به معنی پذیرش قوانین مربوط به حریم خصوصی نیز خواهد بود.</p>
+    <SubPage>
+      <SubHeader title="سیاست حفظ حریم خصوصی" />
+      <div className="space-y-5 pb-10 pt-6 text-[15px] leading-9 text-gray-700 dark:text-gray-300">
+        <p>نحوه جمع‌آوری، استفاده، نگهداری و حفاظت از اطلاعات کاربران در سیاست حریم خصوصی اتار توضیح داده شده است. استفاده از اتار به معنی پذیرش قوانین مربوط به حریم خصوصی نیز خواهد بود.</p>
         {SECTIONS.map(([t, b]) => (
-          <div key={t}><h2 className="font-extrabold text-[#7c3aed]">{t}</h2><p className="mt-1 text-[15px] leading-8 text-gray-600">{b}</p></div>
+          <div key={t}>
+            <h2 className="font-extrabold text-gray-900 dark:text-gray-100">{t}</h2>
+            <p className="mt-1">{b}</p>
+          </div>
         ))}
       </div>
-    </div>
+    </SubPage>
   );
 }

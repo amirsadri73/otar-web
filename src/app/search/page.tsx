@@ -7,6 +7,7 @@ import { toFaDigits } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { Banner, BusinessImage, Stars } from "@/components/ui";
 import { FullMapPicker } from "@/components/MapPicker";
+import { LimeSpinner } from "@/components/SubHeader";
 
 type Sort = "nearest" | "newest" | "rating" | "popular";
 
@@ -201,7 +202,9 @@ function SearchInner() {
 
       {error && <div className="mt-4"><Banner>{error}</Banner></div>}
 
-      {results !== null && (
+      {loading && <LimeSpinner />}
+
+      {results !== null && !loading && (
         <div className="mt-6">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-extrabold">نتایج جستجو ({toFaDigits(total)} نتیجه)</h2>
@@ -307,5 +310,5 @@ function Sheet({ title, children, onClose }: { title: string; children: React.Re
 }
 
 export default function SearchPage() {
-  return <Suspense fallback={<p className="p-6 text-center text-sm text-gray-500">در حال بارگذاری...</p>}><SearchInner /></Suspense>;
+  return <Suspense fallback={<LimeSpinner />}><SearchInner /></Suspense>;
 }

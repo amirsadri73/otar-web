@@ -5,6 +5,7 @@ import { Business, Category, City, Province, SAVEH_UUID, apiClient, sortPopular 
 import { toFaDigits } from "@/lib/format";
 import { Icon } from "./icons";
 import { BusinessCard, BusinessImage, SectionHead } from "./ui";
+import { LimeSpinner } from "./SubHeader";
 
 export default function HomeClient({ provinces, cities, topCategories, initialBusinesses, popularBusinesses, total }: {
   provinces: Province[]; cities: City[]; topCategories: Category[]; initialBusinesses: Business[]; popularBusinesses: Business[]; total: number;
@@ -48,33 +49,41 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
         ))}
       </div>
 
-      {/* Nearby */}
-      <div className="mt-6">
-        <SectionHead title="کسب‌وکارهای نزدیک شما" href="/nearby" />
-        <p className="mb-3 text-xs text-gray-500">{loading ? "در حال دریافت..." : `${toFaDigits(count)} نتیجه`}</p>
-        {businesses.length === 0 && !loading && (
-          <div className="card rounded-2xl p-6 text-center text-sm text-gray-500">نتیجه‌ای یافت نشد<br />عبارت دیگری را امتحان کنید</div>
-        )}
-        <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
-          {businesses.map((b) => <BusinessCard key={b.uuid} b={b} />)}
-        </div>
-      </div>
-
-      {/* Most popular — last section on the Flutter home, directly below nearby.
-          Flutter cards show ONLY image + name (no rating/comments/distance/category). */}
-      <div className="mt-6">
-        <SectionHead title="محبوب‌ترین کسب‌وکارها" href="/popular" />
-        {popular.length > 0 && (
-          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
-            {popular.map((b) => (
-              <Link key={b.uuid} href={`/business/${b.uuid}`} className="card block w-[240px] shrink-0 overflow-hidden rounded-2xl shadow-sm sm:w-auto">
-                <BusinessImage b={b} className="h-32 w-full object-cover" />
-                <p className="truncate p-3 text-[15px] font-bold">{b.title}</p>
-              </Link>
-            ))}
+      {/* While a city change refetches, the app shows its lime spinner
+          instead of the lists. */}
+      {loading ? (
+        <LimeSpinner />
+      ) : (
+        <>
+          {/* Nearby */}
+          <div className="mt-6">
+            <SectionHead title="کسب‌وکارهای نزدیک شما" href="/nearby" />
+            <p className="mb-3 text-xs text-gray-500">{`${toFaDigits(count)} نتیجه`}</p>
+            {businesses.length === 0 && (
+              <div className="card rounded-2xl p-6 text-center text-sm text-gray-500">نتیجه‌ای یافت نشد<br />عبارت دیگری را امتحان کنید</div>
+            )}
+            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
+              {businesses.map((b) => <BusinessCard key={b.uuid} b={b} />)}
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* Most popular — last section on the Flutter home, directly below nearby.
+              Flutter cards show ONLY image + name (no rating/comments/distance/category). */}
+          <div className="mt-6">
+            <SectionHead title="محبوب‌ترین کسب‌وکارها" href="/popular" />
+            {popular.length > 0 && (
+              <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
+                {popular.map((b) => (
+                  <Link key={b.uuid} href={`/business/${b.uuid}`} className="card block w-[240px] shrink-0 overflow-hidden rounded-2xl shadow-sm sm:w-auto">
+                    <BusinessImage b={b} className="h-32 w-full object-cover" />
+                    <p className="truncate p-3 text-[15px] font-bold">{b.title}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
 
       {/* City sheet */}
       {sheet && (

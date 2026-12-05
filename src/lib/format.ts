@@ -27,8 +27,12 @@ export const shortTime = (t?: string | null): string => (t ? t.slice(0, 5) : "")
 export function timeAgoFa(iso?: string | null): string {
   if (!iso) return "";
   const diff = Date.now() - new Date(iso).getTime();
-  const h = Math.floor(diff / 3_600_000);
-  if (h < 1) return "چند دقیقه پیش";
+  // Flutter scale (verified in-app 2026-12-06): «اکنون» for a just-posted
+  // comment, then «۴ دقیقه پیش», hours, days.
+  if (diff < 60_000) return "اکنون";
+  const m = Math.floor(diff / 60_000);
+  if (m < 60) return `${toFaDigits(m)} دقیقه پیش`;
+  const h = Math.floor(m / 60);
   if (h < 24) return `${toFaDigits(h)} ساعت پیش`;
   const d = Math.floor(h / 24);
   if (d < 30) return `${toFaDigits(d)} روز پیش`;

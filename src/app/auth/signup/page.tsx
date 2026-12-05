@@ -4,12 +4,27 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient, saveTokens } from "@/lib/api";
 import { Banner } from "@/components/ui";
+import { Icon } from "@/components/icons";
 import { useAuth } from "@/components/providers";
+import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
+// Flutter signup screen (verified in-app 2026-12-05): white page, back
+// chevron, centred title «ثبت‌نام» + grey subtitle «اطلاعات خود را وارد
+// کنید», centred grey avatar with a small purple camera badge and
+// «افزودن تصویر پروفایل (اختیاری)», then placeholder-only fields with a
+// grey icon at the right edge: نام کاربری (envelope), نام, نام خانوادگی,
+// شماره موبایل (0/11 counter), کد ملی, تاریخ تولد (bold label above +
+// grey-filled field), رمز عبور (grey filled), تأیید رمز عبور. Purple
+// «ثبت‌نام», then «قبلاً حساب دارید؟» + underlined purple «ورود».
 export default function SignupPage() {
-  const [mobile, setMobile] = useState("");
   const [username, setUsername] = useState("");
+  const [firstname, setFirstname] = useState("");
+  const [lastname, setLastname] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [nationalCode, setNationalCode] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
@@ -19,9 +34,18 @@ export default function SignupPage() {
     setErr("");
     if (!/^09\d{9}$/.test(mobile.trim())) { setErr("شماره موبایل معتبر نیست (مثال: 09123456789)"); return; }
     if (password.length < 8) { setErr("رمز عبور باید حداقل ۸ کاراکتر باشد"); return; }
+    if (password !== passwordConfirmation) { setErr("تأیید رمز عبور با رمز عبور مطابقت ندارد"); return; }
     setBusy(true);
-    try { await apiClient("/auth/signup", { method: "POST", body: JSON.stringify({ mobileNumber: mobile.trim(), username: username.trim(), password }) }); setSent(true); }
-    catch { setErr("ثبت‌نام انجام نشد. دوباره تلاش کنید."); }
+    try {
+      await apiClient("/auth/signup", {
+        method: "POST",
+        body: JSON.stringify({
+          mobileNumber: mobile.trim(), username: username.trim(), firstname: firstname.trim(), lastname: lastname.trim(),
+          nationalCode: nationalCode.trim(), birthDate: birthDate || undefined, password, passwordConfirmation,
+        }),
+      });
+      setSent(true);
+    } catch { setErr("ثبت‌نام انجام نشد. دوباره تلاش کنید."); }
     setBusy(false);
   }
   async function verify() {
@@ -35,21 +59,48 @@ export default function SignupPage() {
     } catch { setErr("کد تأیید نامعتبر"); }
     setBusy(false);
   }
+
   return (
-    <div className="mx-auto max-w-[430px]">
-      <h1 className="mb-1 text-xl font-extrabold">ثبت‌نام</h1>
-      <p className="mb-5 text-sm text-gray-500">اطلاعات خود را وارد کنید</p>
-      <div className="card space-y-3 rounded-2xl p-5 shadow-sm">
-        <label className="block text-sm font-bold">شماره موبایل *<input className="field mt-1" dir="ltr" placeholder="۰۹۱۲۳۴۵۶۷۸۹" value={mobile} onChange={(e) => setMobile(e.target.value)} /></label>
-        <label className="block text-sm font-bold">نام کاربری *<input className="field mt-1" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
-        <label className="block text-sm font-bold">رمز عبور *<input className="field mt-1" type="password" placeholder="حداقل ۸ کاراکتر" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-        {sent && <label className="block text-sm font-bold">کد تأیید<input className="field mt-1" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
-        {!sent
-          ? <button className="btn-primary" onClick={signup} disabled={busy}>{busy ? "در حال ارسال..." : "ثبت‌نام"}</button>
-          : <button className="btn-primary" onClick={verify} disabled={busy}>{busy ? "در حال بررسی..." : "تأیید"}</button>}
-        {err && <Banner>{err}</Banner>}
-        <p className="text-center text-sm text-gray-500">قبلاً حساب دارید؟ <Link href="/auth/login" className="font-bold text-[#7c3aed]">ورود</Link></p>
+    <SubPage>
+      <SubHeader title="ثبت‌نام" fallback="/auth/welcome" />
+      <p className="mt-4 text-center text-sm text-gray-500">اطلاعات خود را وارد کنید</p>
+
+      <div className="mt-6 flex flex-col items-center">
+        <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gray-200 dark:bg-[#2a2a32]">
+          <Icon name="user-fill" className="h-12 w-12 text-gray-400" />
+          <span className="absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#7c3aed] text-white ring-4 ring-white dark:ring-[#101014]">
+            <Icon name="camera" className="h-4 w-4" />
+          </span>
+        </span>
+        <p className="mt-3 text-sm font-medium text-gray-600">افزودن تصویر پروفایل (اختیاری)</p>
       </div>
-    </div>
+
+      <div className="mt-7 space-y-4 pb-10">
+        <AuthField icon="mail" placeholder="نام کاربری" value={username} onChange={setUsername} />
+        <AuthField icon="user" placeholder="نام" value={firstname} onChange={setFirstname} />
+        <AuthField icon="user" placeholder="نام خانوادگی" value={lastname} onChange={setLastname} />
+        <AuthField icon="phone" placeholder="شماره موبایل" value={mobile} onChange={(v) => setMobile(v.replace(/[^\d]/g, ""))} counter maxLength={11} dir="ltr" />
+        <AuthField icon="user" placeholder="کد ملی" value={nationalCode} onChange={(v) => setNationalCode(v.replace(/[^\d]/g, ""))} maxLength={10} dir="ltr" />
+        <div>
+          <h3 className="mb-2 text-right text-[15px] font-bold">تاریخ تولد</h3>
+          <div className="relative">
+            <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)}
+              className="w-full rounded-xl border border-gray-300 bg-gray-100 py-3.5 pl-4 pr-11 text-[15px] outline-none focus:border-[#7c3aed] dark:border-[#3a3a42] dark:bg-[#1c1c22]" />
+            <Icon name="calendar" className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+          </div>
+        </div>
+        <AuthField icon="eye-off" placeholder="رمز عبور" value={password} onChange={setPassword} type="password" filled />
+        <AuthField icon="lock" placeholder="تأیید رمز عبور" value={passwordConfirmation} onChange={setPasswordConfirmation} type="password" />
+        {sent && <AuthField icon="check-circle" placeholder="کد تأیید" value={code} onChange={setCode} dir="ltr" />}
+        {!sent
+          ? <button className="btn-primary !mt-6" onClick={signup} disabled={busy}>{busy ? "در حال ارسال..." : "ثبت‌نام"}</button>
+          : <button className="btn-primary !mt-6" onClick={verify} disabled={busy}>{busy ? "در حال بررسی..." : "تأیید"}</button>}
+        {err && <Banner>{err}</Banner>}
+        <p className="!mt-8 text-center text-sm">
+          قبلاً حساب دارید؟{" "}
+          <Link href="/auth/login" className="font-semibold text-[#7c3aed] underline underline-offset-4">ورود</Link>
+        </p>
+      </div>
+    </SubPage>
   );
 }

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useAuth } from "@/components/providers";
 import { Icon, IconName } from "@/components/icons";
+import { LimeSpinner } from "@/components/SubHeader";
 import { useState } from "react";
 
 // The Flutter profile tab, verified in-app 2026-12-05 (signed-in + guest):
@@ -20,8 +21,8 @@ const MENU: { href: string; icon: IconName; title: string; authOnly?: boolean }[
   { href: "/profile/settings", icon: "settings", title: "تنظیمات" },
   { href: "/profile/about", icon: "info", title: "درباره ما" },
   { href: "/profile/privacy", icon: "lock", title: "حریم خصوصی" },
-  { href: "/profile/terms", icon: "document", title: "قوانین و شرایط" },
-  { href: "/profile/settings", icon: "globe", title: "زبان برنامه" },
+  { href: "/profile/terms", icon: "terms", title: "قوانین و شرایط" },
+  { href: "/profile/language", icon: "globe", title: "زبان برنامه" },
 ];
 
 function MenuList({ guest }: { guest: boolean }) {
@@ -53,7 +54,11 @@ function Avatar({ size = 68 }: { size?: number }) {
 export default function ProfilePage() {
   const { profile, loading, logout } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
-  if (loading) return <p className="p-6 text-center text-sm text-gray-500">در حال بارگذاری...</p>;
+  if (loading) return (
+    <div className="-mx-4 -mt-4 min-h-[70dvh] bg-white px-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
+      <LimeSpinner />
+    </div>
+  );
 
   const line1 = profile?.email ?? profile?.username
     ?? ([profile?.firstname ?? profile?.firstName, profile?.lastname ?? profile?.lastName].filter(Boolean).join(" ") || "کاربر");
@@ -69,7 +74,7 @@ export default function ProfilePage() {
               <Avatar size={76} />
               <p className="mt-4 text-lg font-extrabold">به اتار خوش آمدید</p>
               <p className="mt-1.5 text-sm text-gray-500">برای مشاهده پروفایل و مدیریت کسب‌وکارها وارد شوید.</p>
-              <Link href="/auth/login" className="mt-5 block w-full rounded-[14px] bg-[#84cc16] py-3.5 font-bold text-gray-900">
+              <Link href="/auth/welcome" className="mt-5 block w-full rounded-[14px] bg-[#84cc16] py-3.5 font-bold text-gray-900">
                 ورود / ثبت‌نام
               </Link>
             </div>

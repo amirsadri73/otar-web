@@ -62,17 +62,43 @@ export function getInstallationId(): string {
   } catch { return ""; }
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * fetch with a hard per-attempt timeout and retries for idempotent reads.
+ * Why: on some networks (seen on the user's Mac 2026-12-06) connections to
+ * api.otarapp.ir get reset mid-flight (ECONNRESET) or hang for ~100s —
+ * a single bare fetch then fails the whole page or blocks it for minutes.
+ * A 15s timeout + up to 3 attempts for GETs recovers from almost all of
+ * these; mutations stay single-attempt so nothing is ever submitted twice.
+ */
+async function fetchWithRetry(url: string, init: RequestInit & { next?: { revalidate: number } }, attempts: number): Promise<Response> {
+  let lastErr: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && i < attempts - 1) { await sleep(500 * (i + 1)); continue; }
+      return res;
+    } catch (e) {
+      lastErr = e;
+      if (i < attempts - 1) await sleep(500 * (i + 1));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("fetch failed");
+}
+
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   // Server: call the API directly (no CORS in Node). Browser: go through
   // the same-origin proxy (see BROWSER_API_BASE above).
   const base = typeof window === "undefined" ? API_BASE : BROWSER_API_BASE;
   const installationId = getInstallationId();
-  const res = await fetch(`${base}${path}`, {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const res = await fetchWithRetry(`${base}${path}`, {
     ...init,
     headers: { Accept: "application/json", ...(installationId ? { "X-Installation-Id": installationId } : {}), ...(init?.headers || {}) },
     // Public reads are revalidated every 60s so the directory stays fresh.
     next: { revalidate: 60 },
-  });
+  }, method === "GET" ? 3 : 1);
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(`API ${res.status} ${path}: ${text.slice(0, 200)}`);

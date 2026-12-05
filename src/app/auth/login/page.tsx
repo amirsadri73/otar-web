@@ -4,19 +4,27 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient, saveTokens } from "@/lib/api";
 import { Banner } from "@/components/ui";
-import { Icon } from "@/components/icons";
 import { useAuth } from "@/components/providers";
+import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
+// Flutter login screen (verified in-app 2026-12-05): white page, plain back
+// chevron, centred title «ورود», two text tabs — «ورود با رمز عبور» (right,
+// DEFAULT) and «ورود با پیامک» (left); active tab = purple text + purple
+// underline. Password mode: username field (white) + password field
+// (light-grey filled, eye-off at the right edge), «مرا به خاطر بسپار»
+// checkbox at the far right, purple «ورود», centred purple forgot link,
+// then «حساب ندارید؟» + underlined purple «ثبت‌نام». SMS mode: mobile field
+// with a «0/11» counter, purple «دریافت کد تأیید», same signup line.
 export default function LoginPage() {
-  const [mode, setMode] = useState<"sms" | "password">("sms");
+  const [mode, setMode] = useState<"password" | "sms">("password");
+  const [username, setUsername] = useState("");
   const [mobile, setMobile] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const [showPass, setShowPass] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [sent, setSent] = useState(false);
   // POST /auth/login/mobile answers {status:"verification_required",
-  // data:{sessionId, target, expiresAt}} — the verify call needs that
-  // sessionId plus the OTP (verified from the Flutter bundle 2026-12-05).
+  // data:{sessionId, target, expiresAt}} — verify needs {sessionId, otp}.
   const [sessionId, setSessionId] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,52 +61,53 @@ export default function LoginPage() {
   async function loginPassword() {
     setErr(""); setBusy(true);
     try {
-      const j = await apiClient<Record<string, unknown>>("/auth/login", { method: "POST", body: JSON.stringify({ mobileNumber: mobile.trim(), password }) });
+      const j = await apiClient<Record<string, unknown>>("/auth/login", { method: "POST", body: JSON.stringify({ mobileNumber: username.trim(), password }) });
       storeTokens(j); await refreshProfile(); router.push("/profile");
     } catch { setErr("نام کاربری یا رمز عبور نادرست است"); }
     setBusy(false);
   }
 
+  const tabCls = (active: boolean) =>
+    `flex-1 border-b-2 pb-3 pt-1 text-center text-[15px] font-bold ${active ? "border-[#7c3aed] text-[#7c3aed]" : "border-transparent text-gray-400"}`;
+
   return (
-    <div className="mx-auto max-w-[430px]">
-      <h1 className="mb-1 text-xl font-extrabold">خوش آمدید!</h1>
-      <p className="mb-5 text-sm text-gray-500">برای ادامه وارد شوید یا ثبت‌نام کنید</p>
-      <div className="card space-y-3 rounded-2xl p-5 shadow-sm">
-        <div className="flex rounded-xl bg-[#f3f4f6] p-1 text-sm font-bold">
-          <button onClick={() => setMode("sms")} className={`flex-1 rounded-lg py-2 ${mode === "sms" ? "bg-white shadow" : ""}`}>ورود با پیامک</button>
-          <button onClick={() => setMode("password")} className={`flex-1 rounded-lg py-2 ${mode === "password" ? "bg-white shadow" : ""}`}>ورود با رمز عبور</button>
-        </div>
-        <label className="block text-sm font-bold">شماره موبایل
-          <input className="field mt-1" dir="ltr" placeholder="۰۹۱۲۳۴۵۶۷۸۹" value={mobile} onChange={(e) => setMobile(e.target.value)} />
-        </label>
-        {mode === "sms" ? (
+    <SubPage>
+      <SubHeader title="ورود" fallback="/auth/welcome" />
+      <div className="mt-5 flex">
+        <button className={tabCls(mode === "password")} onClick={() => setMode("password")}>ورود با رمز عبور</button>
+        <button className={tabCls(mode === "sms")} onClick={() => setMode("sms")}>ورود با پیامک</button>
+      </div>
+
+      <div className="mt-6 space-y-4 pb-10">
+        {mode === "password" ? (
           <>
-            {sent && (
-              <label className="block text-sm font-bold">کد تأیید
-                <input className="field mt-1" dir="ltr" placeholder="کد ارسال شده به ..." value={code} onChange={(e) => setCode(e.target.value)} />
-              </label>
-            )}
+            <AuthField icon="user" placeholder="نام کاربری" value={username} onChange={setUsername} />
+            <AuthField icon="eye-off" placeholder="رمز عبور" value={password} onChange={setPassword} type="password" filled />
+            <label className="flex cursor-pointer items-center gap-2.5 pt-1">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
+                className="h-5 w-5 shrink-0 rounded accent-[#7c3aed]" />
+              <span className="text-sm font-medium">مرا به خاطر بسپار</span>
+            </label>
+            <button className="btn-primary !mt-6" onClick={loginPassword} disabled={busy}>{busy ? "در حال ورود..." : "ورود"}</button>
+            {err && <Banner>{err}</Banner>}
+            <Link href="/auth/forgot-password" className="block pt-3 text-center text-sm font-semibold text-[#7c3aed]">رمز عبور را فراموش کرده‌اید؟</Link>
+          </>
+        ) : (
+          <>
+            <AuthField icon="phone" placeholder="شماره موبایل" value={mobile} onChange={(v) => setMobile(v.replace(/[^\d]/g, ""))} counter maxLength={11} dir="ltr" />
+            {sent && <AuthField icon="check-circle" placeholder="کد تأیید" value={code} onChange={setCode} dir="ltr" />}
             {!sent
               ? <button className="btn-primary" onClick={sendCode} disabled={busy}>{busy ? "در حال ارسال..." : "دریافت کد تأیید"}</button>
               : <><button className="btn-primary" onClick={verifyCode} disabled={busy}>{busy ? "در حال بررسی..." : "تأیید"}</button>
                 <button className="w-full text-sm font-semibold text-[#7c3aed]" onClick={sendCode}>ارسال مجدد کد</button></>}
-          </>
-        ) : (
-          <>
-            <label className="block text-sm font-bold">رمز عبور
-              <span className="relative block">
-                <input className="field mt-1" type={showPass ? "text" : "password"} placeholder="رمز عبور" value={password} onChange={(e) => setPassword(e.target.value)} />
-                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute left-3 top-1/2 -translate-y-1/2"><Icon name={showPass ? "eye-off" : "eye"} className="h-5 w-5 text-gray-400" /></button>
-              </span>
-            </label>
-            <button className="btn-primary" onClick={loginPassword} disabled={busy}>{busy ? "در حال ورود..." : "ورود"}</button>
-            <Link href="/auth/forgot-password" className="block text-center text-sm font-semibold text-[#7c3aed]">رمز عبور را فراموش کرده‌اید؟</Link>
+            {err && <Banner>{err}</Banner>}
           </>
         )}
-        {err && <Banner>{err}</Banner>}
-        <p className="text-center text-sm text-gray-500">حساب ندارید؟ <Link href="/auth/signup" className="font-bold text-[#7c3aed]">ثبت‌نام</Link></p>
-        <p className="text-center text-xs leading-6 text-gray-400">با ورود یا ثبت‌نام، قوانین و شرایط و سیاست حفظ حریم خصوصی اتار را می‌پذیرید.</p>
+        <p className="!mt-8 text-center text-sm">
+          حساب ندارید؟{" "}
+          <Link href="/auth/signup" className="font-semibold text-[#7c3aed] underline underline-offset-4">ثبت‌نام</Link>
+        </p>
       </div>
-    </div>
+    </SubPage>
   );
 }

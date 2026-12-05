@@ -1,9 +1,32 @@
 "use client";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { apiClient, ProfileData } from "@/lib/api";
 import { Banner } from "@/components/ui";
 import { useAuth } from "@/components/providers";
-import { Icon } from "@/components/icons";
+import { Icon, IconName } from "@/components/icons";
+import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
+import { Toggle } from "@/components/SearchFilters";
+
+// Flutter edit-profile page (verified in-app 2026-12-05): centred grey
+// avatar circle with a grey camera icon INSIDE it; fields with FLOATING
+// labels (small grey label in a notch on the top border), white fill,
+// grey icon at the right edge; birth date is the exception — bold label
+// above + light-grey filled field; then a «تغییر رمز عبور» row with a
+// toggle at the left; purple «ذخیره تغییرات» at the end.
+function FloatField({ label, icon, value, onChange, dir, maxLength }: {
+  label: string; icon: IconName; value: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  dir?: "ltr" | "rtl"; maxLength?: number;
+}) {
+  return (
+    <div className="relative mt-2">
+      <span className="absolute -top-2.5 right-3 z-10 bg-white px-1.5 text-xs text-gray-500 dark:bg-[#101014]">{label}</span>
+      <input value={value} onChange={onChange} dir={dir} maxLength={maxLength}
+        className="w-full rounded-xl border border-gray-300 bg-white py-3.5 pl-4 pr-11 text-[15px] outline-none focus:border-[#7c3aed] dark:border-[#3a3a42] dark:bg-transparent" />
+      <Icon name={icon} className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+    </div>
+  );
+}
 
 export default function EditProfilePage() {
   const { profile, refreshProfile } = useAuth();
@@ -19,11 +42,11 @@ export default function EditProfilePage() {
       lastname: (profile.lastname ?? profile.lastName ?? "") as string,
       mobileNumber: profile.mobileNumber ?? "",
       nationalCode: (profile.nationalCode ?? profile.national_code ?? "") as string,
-      birthDate: (profile.birthDate ?? "") as string,
+      birthDate: ((profile.birthDate ?? "") as string).slice(0, 10),
     });
   }, [profile]);
 
-  if (!profile) return <p className="card mx-auto max-w-[430px] rounded-2xl p-6 text-center text-sm">برای ادامه وارد شوید یا ثبت‌نام کنید</p>;
+  if (!profile) return <SubPage><SubHeader title="ویرایش پروفایل" /><LimeSpinner /></SubPage>;
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   async function save() {
@@ -43,24 +66,37 @@ export default function EditProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-[430px]">
-      <h1 className="mb-4 text-xl font-extrabold">ویرایش پروفایل</h1>
-      <div className="card space-y-3 rounded-2xl p-4 shadow-sm">
-        <div className="flex justify-center"><span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-[#ede9fe] text-[#7c3aed]"><Icon name="user" className="h-10 w-10" /><span className="absolute bottom-0 left-0 flex h-7 w-7 items-center justify-center rounded-full bg-[#7c3aed] text-white"><Icon name="camera" className="h-4 w-4" /></span></span></div>
-        <label className="block text-sm font-bold">نام کاربری *<input className="field mt-1" value={form.username} onChange={set("username")} /></label>
-        <label className="block text-sm font-bold">نام<input className="field mt-1" placeholder="نام خود را وارد کنید" value={form.firstname} onChange={set("firstname")} /></label>
-        <label className="block text-sm font-bold">نام خانوادگی<input className="field mt-1" placeholder="نام خانوادگی خود را وارد کنید" value={form.lastname} onChange={set("lastname")} /></label>
-        <label className="block text-sm font-bold">شماره موبایل<input className="field mt-1" dir="ltr" placeholder="۰۹۱۲۳۴۵۶۷۸۹" value={form.mobileNumber} onChange={set("mobileNumber")} /></label>
-        <label className="block text-sm font-bold">کد ملی<input className="field mt-1" dir="ltr" placeholder="کد ملی ۱۰ رقمی" maxLength={10} value={form.nationalCode} onChange={set("nationalCode")} /></label>
-        <label className="block text-sm font-bold">تاریخ تولد<input className="field mt-1" type="date" value={form.birthDate} onChange={set("birthDate")} /></label>
-        <label className="flex items-center justify-between py-1 text-sm font-bold">تغییر رمز عبور
-          <input type="checkbox" checked={changePass} onChange={(e) => setChangePass(e.target.checked)} className="h-5 w-5 accent-[#7c3aed]" />
-        </label>
-        {changePass && <p className="text-xs text-gray-500">تغییر رمز عبور از بخش «فراموشی رمز عبور» در صفحه‌ی ورود انجام می‌شود.</p>}
+    <SubPage>
+      <SubHeader title="ویرایش پروفایل" />
+      <div className="flex justify-center pt-7">
+        <span className="flex h-24 w-24 items-center justify-center rounded-full bg-gray-200 dark:bg-[#2a2a32]">
+          <Icon name="camera" className="h-9 w-9 text-gray-400" />
+        </span>
+      </div>
+
+      <div className="space-y-5 pb-10 pt-8">
+        <FloatField label="نام کاربری" icon="mail" value={form.username} onChange={set("username")} />
+        <FloatField label="نام" icon="user" value={form.firstname} onChange={set("firstname")} />
+        <FloatField label="نام خانوادگی" icon="user" value={form.lastname} onChange={set("lastname")} />
+        <FloatField label="شماره موبایل" icon="phone" value={form.mobileNumber} onChange={set("mobileNumber")} dir="ltr" maxLength={11} />
+        <FloatField label="کد ملی" icon="user" value={form.nationalCode} onChange={set("nationalCode")} dir="ltr" maxLength={10} />
+        <div>
+          <h3 className="mb-2 text-right text-[15px] font-bold">تاریخ تولد</h3>
+          <div className="relative">
+            <input type="date" value={form.birthDate} onChange={set("birthDate")}
+              className="w-full rounded-xl border border-gray-300 bg-gray-100 py-3.5 pl-4 pr-11 text-[15px] outline-none focus:border-[#7c3aed] dark:border-[#3a3a42] dark:bg-[#1c1c22]" />
+            <Icon name="calendar" className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+          </div>
+        </div>
+        <div className="flex items-center justify-between pt-1">
+          <span className="text-[15px] font-bold">تغییر رمز عبور</span>
+          <Toggle on={changePass} onChange={setChangePass} label="تغییر رمز عبور" />
+        </div>
+        {changePass && <p className="text-xs leading-6 text-gray-500">تغییر رمز عبور از بخش «فراموشی رمز عبور» در صفحه‌ی ورود انجام می‌شود.</p>}
         {err && <Banner>{err}</Banner>}
         {msg && <Banner tone="warn">{msg}</Banner>}
-        <button className="btn-primary" onClick={save} disabled={busy}>{busy ? "در حال ذخیره..." : "ذخیره تغییرات"}</button>
+        <button className="btn-primary !mt-7" onClick={save} disabled={busy}>{busy ? "در حال ذخیره..." : "ذخیره تغییرات"}</button>
       </div>
-    </div>
+    </SubPage>
   );
 }

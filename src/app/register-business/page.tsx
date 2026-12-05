@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { Banner } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { FullMapPicker, MiniMap } from "@/components/MapPicker";
+import { LimeSpinner } from "@/components/SubHeader";
 
 interface Doc { title: string; description: string; file: File | null }
 interface Hours { days: number[]; open: string; close: string }
@@ -45,7 +46,7 @@ export default function RegisterBusinessPage() {
 
   useEffect(() => { getCategoriesTree().then(setTree).catch(() => {}); }, []);
 
-  if (loading) return <p className="p-6 text-center text-sm text-gray-500">در حال بارگذاری...</p>;
+  if (loading) return <LimeSpinner />;
   if (!profile) {
     return <div className="mx-auto max-w-[430px]"><div className="card rounded-2xl p-8 text-center shadow-sm"><p className="font-bold">برای ادامه وارد شوید یا ثبت‌نام کنید</p><Link href="/auth/login" className="btn-primary mt-5 block">ورود / ثبت‌نام</Link></div></div>;
   }

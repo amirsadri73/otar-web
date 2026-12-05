@@ -1,47 +1,56 @@
 "use client";
 import { useEffect, useState } from "react";
 import { apiClient, getInstallationId, NotificationItem } from "@/lib/api";
-import { useAuth } from "@/components/providers";
+import { Icon } from "@/components/icons";
 import { timeAgoFa } from "@/lib/format";
+import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 
+// Flutter notifications page (verified in-app 2026-12-05): back chevron
+// inside a small light-grey circle, centred title «اعلان‌ها», then a
+// segmented pill in a rounded container with a PURPLE border — right
+// segment «خوانده‌نشده», left segment «همه»; the selected segment is solid
+// purple with white text, the other is white with purple text. Loading =
+// lime spinner + «در حال دریافت اعلان‌ها...». Empty (both tabs) = centred
+// grey bell icon + grey text «اعلان خوانده‌نشده‌ای ندارید.».
 export default function NotificationsPage() {
-  const { profile } = useAuth();
   const [tab, setTab] = useState<"all" | "unread">("all");
   const [items, setItems] = useState<NotificationItem[] | null>(null);
-  const [err, setErr] = useState("");
   useEffect(() => {
     const installationId = getInstallationId();
     apiClient<{ data: NotificationItem[] }>(`/notifications?installationId=${installationId}`)
-      .then((r) => setItems(r.data ?? [])).catch(() => { setErr("دریافت اعلان‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کنید."); setItems([]); });
+      .then((r) => setItems(r.data ?? [])).catch(() => setItems([]));
   }, []);
-  const markRead = async () => {
-    try { await apiClient("/notifications/read", { method: "POST" }); setItems((it) => (it ?? []).map((n) => ({ ...n, isRead: true, readAt: new Date().toISOString() }))); } catch {}
-  };
   const shown = tab === "unread" ? (items ?? []).filter((n) => !n.isRead && !n.readAt) : (items ?? []);
+
+  const seg = (active: boolean) =>
+    `flex-1 rounded-full py-2.5 text-sm font-bold transition-colors ${active ? "bg-[#7c3aed] text-white" : "bg-white text-[#7c3aed] dark:bg-transparent"}`;
+
   return (
-    <div className="mx-auto max-w-[430px]">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-extrabold">اعلان‌ها</h1>
-        <button onClick={markRead} className="text-sm font-semibold text-[#7c3aed]">خواندن همه</button>
+    <SubPage>
+      <SubHeader title="اعلان‌ها" circled fallback="/" />
+      <div className="mt-5 flex rounded-full border border-[#7c3aed] p-1">
+        <button onClick={() => setTab("unread")} className={seg(tab === "unread")}>خوانده‌نشده</button>
+        <button onClick={() => setTab("all")} className={seg(tab === "all")}>همه</button>
       </div>
-      <div className="mb-4 flex rounded-xl bg-[#f3f4f6] p-1 text-sm font-bold">
-        <button onClick={() => setTab("all")} className={`flex-1 rounded-lg py-2 ${tab === "all" ? "bg-white shadow" : ""}`}>همه</button>
-        <button onClick={() => setTab("unread")} className={`flex-1 rounded-lg py-2 ${tab === "unread" ? "bg-white shadow" : ""}`}>خوانده‌نشده</button>
-      </div>
-      {items === null ? <p className="text-center text-sm text-gray-500">در حال دریافت اعلان‌ها...</p>
-        : err ? <p className="card rounded-2xl p-6 text-center text-sm text-gray-500">{err}</p>
-        : shown.length === 0 ? (
-          <div className="card rounded-2xl p-8 text-center shadow-sm">
-            <p className="font-bold">{tab === "unread" ? "اعلان خوانده‌نشده‌ای ندارید." : "هنوز اعلانی ندارید."}</p>
-          </div>
-        ) : shown.map((n) => (
-          <div key={n.uuid} className="card mb-2 rounded-2xl p-4 shadow-sm">
-            <p className="font-bold">{n.title ?? "اعلان"}</p>
-            <p className="mt-1 text-sm text-gray-600">{n.body ?? n.message ?? ""}</p>
-            <p className="mt-2 text-xs text-gray-400">{timeAgoFa(n.createdAt)}</p>
-          </div>
-        ))}
-      {!profile && <p className="mt-4 text-center text-xs text-gray-400">برای دریافت اعلان‌های شخصی وارد شوید.</p>}
-    </div>
+
+      {items === null ? (
+        <LimeSpinner label="در حال دریافت اعلان‌ها..." />
+      ) : shown.length === 0 ? (
+        <div className="flex flex-col items-center pt-20 text-center">
+          <Icon name="bell" className="h-20 w-20 text-gray-300" />
+          <p className="mt-5 text-[15px] text-gray-500">اعلان خوانده‌نشده‌ای ندارید.</p>
+        </div>
+      ) : (
+        <div className="divide-y divide-gray-100 dark:divide-[#2a2a32]">
+          {shown.map((n) => (
+            <div key={n.uuid} className="py-4">
+              <p className="font-bold">{n.title ?? "اعلان"}</p>
+              <p className="mt-1 text-sm leading-7 text-gray-600 dark:text-gray-400">{n.body ?? n.message ?? ""}</p>
+              <p className="mt-1.5 text-xs text-gray-400">{timeAgoFa(n.createdAt)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </SubPage>
   );
 }

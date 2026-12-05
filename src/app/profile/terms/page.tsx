@@ -1,3 +1,5 @@
+import { SubHeader, SubPage } from "@/components/SubHeader";
+
 export const metadata = { title: "قوانین و شرایط | اتار" };
 
 const SECTIONS: [string, string][] = [
@@ -20,16 +22,22 @@ const SECTIONS: [string, string][] = [
   ["۱۷. ارتباط با اتار", "در صورت وجود سؤال، گزارش تخلف، درخواست اصلاح اطلاعات یا اعلام مشکل، کاربران می‌توانند از طریق راه‌های ارتباطی اعلام‌شده در اپلیکیشن یا وب‌سایت اتار با پشتیبانی تماس بگیرند."],
 ];
 
+// Flutter terms page (verified in-app 2026-12-05): plain white text page
+// opening with «به اتار خوش آمدید:», numbered BOLD BLACK section headings
+// and regular paragraphs. No cards, no purple headings.
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-[430px] lg:max-w-[640px]">
-      <h1 className="mb-1 text-xl font-extrabold">قوانین و شرایط</h1>
-      <p className="mb-4 text-sm text-gray-500">به اتار خوش آمدید: اتار بستری برای معرفی و جستجوی کسب‌وکارها و خدمات است…</p>
-      <div className="card space-y-4 rounded-2xl p-5 shadow-sm">
+    <SubPage>
+      <SubHeader title="قوانین و شرایط" />
+      <div className="space-y-5 pb-10 pt-6 text-[15px] leading-9 text-gray-700 dark:text-gray-300">
+        <p>به اتار خوش آمدید: اتار بستری برای معرفی و جستجوی کسب‌وکارها و خدمات است. استفاده از خدمات اتار به معنی مطالعه و پذیرش قوانین و شرایط زیر است.</p>
         {SECTIONS.map(([t, b]) => (
-          <div key={t}><h2 className="font-extrabold text-[#7c3aed]">{t}</h2><p className="mt-1 text-[15px] leading-8 text-gray-600">{b}</p></div>
+          <div key={t}>
+            <h2 className="font-extrabold text-gray-900 dark:text-gray-100">{t}</h2>
+            <p className="mt-1">{b}</p>
+          </div>
         ))}
       </div>
-    </div>
+    </SubPage>
   );
 }
