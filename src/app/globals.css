@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Light.ttf") format("truetype"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Black.ttf") format("truetype"); font-weight: 900; font-display: swap; }
+
+@theme {
+  --font-sans: "Vazirmatn", "Tahoma", sans-serif;
+  --color-primary: #7c3aed;
+  --color-primary-dark: #6d28d9;
+  --color-primary-soft: #ede9fe;
+  --color-accent: #16a34a;
+  --color-accent-soft: #dcfce7;
+  --color-accent-bright: #00ff01;
+  --color-appbg: #f6f6f8;
+  --color-card: #ffffff;
+  --color-ink: #1a1a1e;
+  --color-muted: #6b7280;
+  --color-line: #ececf1;
+}
+
+html { font-family: var(--font-sans); }
+body { background: var(--color-appbg); color: var(--color-ink); }
+[data-theme="dark"] body { background: #101014; color: #f1f1f4; }
+[data-theme="dark"] .card { background: #1c1c22; border-color: #2a2a32; }
+[data-theme="dark"] .field { background: #232329; border-color: #33333d; color: #f1f1f4; }
+[data-theme="dark"] .sheet { background: #1c1c22; }
+
+.card { background: var(--color-card); border: 1px solid var(--color-line); }
+.field {
+  width: 100%; background: #fff; border: 1.5px solid #e5e7eb; border-radius: 14px;
+  padding: 12px 14px; font-size: 15px; outline: none; transition: border-color .15s;
+}
+.field:focus { border-color: var(--color-primary); }
+.field::placeholder { color: #9ca3af; }
+.field-error { border-color: #ef4444 !important; }
+.btn-primary {
+  width: 100%; background: var(--color-primary); color: #fff; font-weight: 700;
+  border-radius: 14px; padding: 13px; font-size: 16px;
+}
+.btn-primary:active { background: var(--color-primary-dark); }
+.btn-green { background: var(--color-accent); color: #fff; font-weight: 700; border-radius: 14px; padding: 12px 20px; }
+.btn-outline { border: 1.5px solid #e5e7eb; border-radius: 14px; padding: 12px; font-weight: 600; background: #fff; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.leaflet-container { font-family: var(--font-sans); z-index: 1; }
