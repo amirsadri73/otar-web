@@ -45,6 +45,10 @@ body { background: var(--color-appbg); color: var(--color-ink); }
   border-radius: 14px; padding: 13px; font-size: 16px;
 }
 .btn-primary:active { background: var(--color-primary-dark); }
+/* A button whose request is in flight stays visible but clearly off. */
+.btn-primary:disabled, .btn-green:disabled, .btn-outline:disabled {
+  opacity: .55; cursor: not-allowed;
+}
 .btn-green { background: var(--color-accent); color: #fff; font-weight: 700; border-radius: 14px; padding: 12px 20px; }
 .btn-outline { border: 1.5px solid #e5e7eb; border-radius: 14px; padding: 12px; font-weight: 600; background: #fff; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { apiClient } from "@/lib/api";
-import { Banner } from "@/components/ui";
+import { Banner, BtnSpinner } from "@/components/ui";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
 // Flutter forgot-password screen (verified in-app 2026-12-05): white page,
@@ -58,8 +58,8 @@ export default function ForgotPasswordPage() {
               </>
             )}
             {!sent
-              ? <button className="btn-primary" onClick={send} disabled={busy}>{busy ? "در حال ارسال..." : "ارسال کد بازیابی"}</button>
-              : <button className="btn-primary" onClick={verify} disabled={busy}>{busy ? "در حال بررسی..." : "تأیید"}</button>}
+              ? <button className="btn-primary" onClick={send} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "ارسال کد بازیابی"}</button>
+              : <button className="btn-primary" onClick={verify} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "تأیید"}</button>}
             {err && <Banner>{err}</Banner>}
             <Link href="/auth/login" className="block pt-3 text-center text-sm font-semibold text-[#7c3aed]">بازگشت به صفحه ورود</Link>
           </>

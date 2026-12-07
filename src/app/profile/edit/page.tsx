@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { apiClient, ProfileData } from "@/lib/api";
-import { Banner } from "@/components/ui";
+import { Banner, BtnSpinner } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { Icon, IconName } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
@@ -95,7 +95,7 @@ export default function EditProfilePage() {
         {changePass && <p className="text-xs leading-6 text-gray-500">تغییر رمز عبور از بخش «فراموشی رمز عبور» در صفحه‌ی ورود انجام می‌شود.</p>}
         {err && <Banner>{err}</Banner>}
         {msg && <Banner tone="warn">{msg}</Banner>}
-        <button className="btn-primary !mt-7" onClick={save} disabled={busy}>{busy ? "در حال ذخیره..." : "ذخیره تغییرات"}</button>
+        <button className="btn-primary !mt-7" onClick={save} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "ذخیره تغییرات"}</button>
       </div>
     </SubPage>
   );

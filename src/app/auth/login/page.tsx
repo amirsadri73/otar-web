@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient, saveTokens } from "@/lib/api";
-import { Banner } from "@/components/ui";
+import { Banner, BtnSpinner } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
@@ -88,7 +88,7 @@ export default function LoginPage() {
                 className="h-5 w-5 shrink-0 rounded accent-[#7c3aed]" />
               <span className="text-sm font-medium">مرا به خاطر بسپار</span>
             </label>
-            <button className="btn-primary !mt-6" onClick={loginPassword} disabled={busy}>{busy ? "در حال ورود..." : "ورود"}</button>
+            <button className="btn-primary !mt-6" onClick={loginPassword} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "ورود"}</button>
             {err && <Banner>{err}</Banner>}
             <Link href="/auth/forgot-password" className="block pt-3 text-center text-sm font-semibold text-[#7c3aed]">رمز عبور را فراموش کرده‌اید؟</Link>
           </>
@@ -97,8 +97,8 @@ export default function LoginPage() {
             <AuthField icon="phone" placeholder="شماره موبایل" value={mobile} onChange={(v) => setMobile(v.replace(/[^\d]/g, ""))} counter maxLength={11} dir="ltr" />
             {sent && <AuthField icon="check-circle" placeholder="کد تأیید" value={code} onChange={setCode} dir="ltr" />}
             {!sent
-              ? <button className="btn-primary" onClick={sendCode} disabled={busy}>{busy ? "در حال ارسال..." : "دریافت کد تأیید"}</button>
-              : <><button className="btn-primary" onClick={verifyCode} disabled={busy}>{busy ? "در حال بررسی..." : "تأیید"}</button>
+              ? <button className="btn-primary" onClick={sendCode} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "دریافت کد تأیید"}</button>
+              : <><button className="btn-primary" onClick={verifyCode} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "تأیید"}</button>
                 <button className="w-full text-sm font-semibold text-[#7c3aed]" onClick={sendCode}>ارسال مجدد کد</button></>}
             {err && <Banner>{err}</Banner>}
           </>

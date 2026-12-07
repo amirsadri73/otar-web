@@ -69,6 +69,15 @@ export function Banner({ children, tone = "error" }: { children: React.ReactNode
   );
 }
 
+/** Small white spinner shown inside a filled (purple) button while its
+ *  request is in flight — replaces the old «در حال ...» label. */
+export function BtnSpinner({ className }: { className?: string }) {
+  return (
+    <span aria-hidden
+      className={`inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/35 border-t-white align-[-3px] ${className ?? ""}`} />
+  );
+}
+
 export function Logo({ size = 40 }: { size?: number }) {
   return <Image src="/images/logo.png" alt="اتار" width={size} height={size} className="rounded-full object-cover" priority />;
 }

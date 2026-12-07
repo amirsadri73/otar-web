@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient, saveTokens } from "@/lib/api";
-import { Banner } from "@/components/ui";
+import { Banner, BtnSpinner } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
@@ -93,8 +93,8 @@ export default function SignupPage() {
         <AuthField icon="lock" placeholder="تأیید رمز عبور" value={passwordConfirmation} onChange={setPasswordConfirmation} type="password" />
         {sent && <AuthField icon="check-circle" placeholder="کد تأیید" value={code} onChange={setCode} dir="ltr" />}
         {!sent
-          ? <button className="btn-primary !mt-6" onClick={signup} disabled={busy}>{busy ? "در حال ارسال..." : "ثبت‌نام"}</button>
-          : <button className="btn-primary !mt-6" onClick={verify} disabled={busy}>{busy ? "در حال بررسی..." : "تأیید"}</button>}
+          ? <button className="btn-primary !mt-6" onClick={signup} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "ثبت‌نام"}</button>
+          : <button className="btn-primary !mt-6" onClick={verify} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "تأیید"}</button>}
         {err && <Banner>{err}</Banner>}
         <p className="!mt-8 text-center text-sm">
           قبلاً حساب دارید؟{" "}
