@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient, Business, CommentItem } from "@/lib/api";
@@ -19,10 +19,17 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   const [openingRate, setOpeningRate] = useState(false);
   const [fav, setFav] = useState(!!b.isSaved);
   const [comments, setComments] = useState(initialComments);
-  const [total, setTotal] = useState(totalComments);
+  const [total] = useState(totalComments);
   const [commentText, setCommentText] = useState("");
-  // The app's rating page opens with all 5 stars already filled.
+  // The app's rating page opens with all 5 stars already filled — or,
+  // when the user has rated before, with THEIR rating (verified live
+  // 2026-12-07: after submitting 4, reopening showed 4 pre-filled).
   const [rating, setRating] = useState(5);
+  // The public API NEVER returns averageRating (always null, verified
+  // live) — the app reads the average from the authenticated
+  // GET /businesses/{uuid}/rating/average. That is also why guests see
+  // «امتیازی ثبت نشده» even on rated businesses (verified in-app).
+  const [avg, setAvg] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const { profile } = useAuth();
@@ -31,6 +38,30 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   const hero = b.firstPicturePath || pics[0]?.picturePath;
 
   const needLogin = () => { if (!profile) { setMsg("برای ادامه وارد شوید یا ثبت‌نام کنید"); return true; } return false; };
+
+  /** Pull a plain number out of the rating endpoints' responses
+   *  ({data:{average|rating: n}}, {data: n}, …). */
+  function ratingNumber(j: unknown): number | null {
+    const d = (j as { data?: unknown })?.data ?? j;
+    const raw = typeof d === "number" ? d
+      : (d as { average?: unknown; averageRating?: unknown; rating?: unknown; value?: unknown })?.average
+      ?? (d as { averageRating?: unknown })?.averageRating
+      ?? (d as { rating?: unknown })?.rating
+      ?? (d as { value?: unknown })?.value;
+    const n = typeof raw === "string" ? Number(raw) : raw;
+    return typeof n === "number" && n > 0 ? n : null;
+  }
+
+  async function loadAverage() {
+    try {
+      const j = await apiClient<unknown>(`/businesses/${b.uuid}/rating/average`);
+      setAvg(ratingNumber(j));
+    } catch { setAvg(null); }
+  }
+
+  // The average is authenticated data: fetch it once the profile is
+  // known. Guests never call it (the app shows them «امتیازی ثبت نشده»).
+  useEffect(() => { if (profile) loadAverage(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [profile]);
 
   async function toggleFav() {
     if (needLogin()) return;
@@ -41,22 +72,33 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     } catch { setFav(!next); setMsg("افزودن به علاقه‌مندی‌ها انجام نشد."); }
   }
   // Tapping «امتیازدهی» in the app first spins inside the button, then
-  // opens the rating page. Guests are sent to the welcome screen, like
-  // the app's other account actions.
-  function openRate() {
-    if (!profile) { router.push("/auth/welcome"); return; }
+  // opens the rating page. GUESTS (verified in-app 2026-12-06): neither
+  // page opens — both buttons redirect IMMEDIATELY and DIRECTLY to the
+  // LOGIN page («ورود»), with no message and no welcome screen first.
+  async function openRate() {
+    if (!profile) { router.push("/auth/login"); return; }
     setMsg(""); setOpeningRate(true);
-    setTimeout(() => { setOpeningRate(false); setView("rate"); }, 500);
+    // The spinner inside the button is the app fetching «امتیاز من»
+    // (GET /rating/me) before opening the page; the page then opens
+    // pre-filled with it, or with all 5 stars when never rated.
+    try {
+      const j = await apiClient<unknown>(`/businesses/${b.uuid}/rating/me`);
+      setRating(ratingNumber(j) ?? 5);
+    } catch { setRating(5); }
+    setOpeningRate(false); setView("rate");
   }
   function openComment() {
-    if (!profile) { router.push("/auth/welcome"); return; }
+    if (!profile) { router.push("/auth/login"); return; }
     setMsg(""); setView("comment");
   }
   async function submitRating() {
     setBusy(true);
     try {
       await apiClient(`/businesses/${b.uuid}/rating`, { method: "POST", body: JSON.stringify({ rating }) });
-      setView("detail"); setTab("reviews"); router.refresh();
+      // The app shows NO success message — it simply returns to the
+      // detail page (نظرات tab) with the header average updated.
+      setView("detail"); setTab("reviews");
+      loadAverage();
     } catch { setMsg("ثبت امتیاز انجام نشد."); }
     setBusy(false);
   }
@@ -65,8 +107,16 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     setBusy(true);
     try {
       await apiClient(`/businesses/${b.uuid}/comments/store`, { method: "POST", body: JSON.stringify({ content: commentText.trim() }) });
-      setComments((c) => [{ uuid: `tmp-${Date.now()}`, content: commentText.trim(), createdAt: new Date().toISOString(), user: profile?.firstname ?? profile?.username ?? "شما", status: "approved", replies: [] }, ...c]);
-      setTotal((t) => t + 1);
+      // No message in the app either: it returns to the نظرات tab with
+      // the new comment at the TOP («اکنون»). Refetch the list so the
+      // row matches the server exactly; the header count is NOT
+      // updated in-session in the app, so it is left untouched here.
+      try {
+        const r = await apiClient<{ data: CommentItem[] }>(`/businesses/${b.uuid}/comments?page=1&perPage=10`);
+        if (r.data) setComments(r.data);
+      } catch {
+        setComments((c) => [{ uuid: `tmp-${Date.now()}`, content: commentText.trim(), createdAt: new Date().toISOString(), user: profile?.username ?? "شما", status: "approved", replies: [] }, ...c]);
+      }
       setCommentText(""); setView("detail"); setTab("reviews");
     } catch { setMsg("ذخیرهٔ نظر انجام نشد."); }
     setBusy(false);
@@ -86,15 +136,20 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         <div className="mx-auto max-w-[430px] lg:max-w-[720px]">
           <ViewHeader title="امتیازدهی" onBack={() => { setMsg(""); setView("detail"); }} />
           <p className="mt-5 text-sm font-bold">امتیاز</p>
-          <div className="mt-5 flex items-center justify-center gap-2">
+          {/* The app's stars fill LEFT-TO-RIGHT (verified live 2026-12-07:
+              tapping the 2nd star from the left set 2), so this row is
+              LTR; unfilled stars are grey OUTLINES. */}
+          <div dir="ltr" className="mt-5 flex items-center justify-center gap-2">
             {[1, 2, 3, 4, 5].map((i) => (
               <button key={i} onClick={() => setRating(i)} aria-label={`امتیاز ${i}`} disabled={busy}>
-                <Icon name="star" filled={i <= rating} className={`h-10 w-10 ${i <= rating ? "text-[#84cc16]" : "text-gray-300"}`} />
+                <Icon name="star" filled={i <= rating} className={`h-10 w-10 ${i <= rating ? "text-[#84cc16]" : "text-gray-400"}`} />
               </button>
             ))}
           </div>
           {msg && <div className="mt-5"><Banner tone="warn">{msg}</Banner></div>}
-          <button className="btn-primary mt-7" onClick={submitRating} disabled={busy}>{busy ? "در حال ثبت..." : "ثبت امتیاز"}</button>
+          <button className="btn-primary mt-7 flex items-center justify-center" onClick={submitRating} disabled={busy}>
+            {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : "ثبت امتیاز"}
+          </button>
         </div>
       </div>
     );
@@ -113,7 +168,9 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
             placeholder="نظر خود را بنویسید..." value={commentText}
             onChange={(e) => setCommentText(e.target.value)} />
           {msg && <div className="mt-4"><Banner tone="warn">{msg}</Banner></div>}
-          <button className="btn-primary mt-4" onClick={submitComment} disabled={busy || !commentText.trim()}>{busy ? "در حال ذخیره..." : "ذخیرهٔ نظر"}</button>
+          <button className="btn-primary mt-4 flex items-center justify-center" onClick={submitComment} disabled={busy || !commentText.trim()}>
+            {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : "ذخیرهٔ نظر"}
+          </button>
         </div>
       </div>
     );
@@ -134,12 +191,15 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
 
       <div className="mt-4">
         <h1 className="text-right text-2xl font-extrabold">{b.title}</h1>
-        {b.commentsCount ? (
+        {avg != null ? (
           // Flutter (user screenshot 2026-12-06): LIME filled star first,
-          // then the rating in LATIN digits, then «(N) نظر» in grey.
+          // then the rating in LATIN digits, then «(N) نظر» in grey. The
+          // value is the authenticated average (see loadAverage) — the
+          // public API's averageRating is always null, so it is never
+          // read from the business object and never defaulted.
           <p className="mt-2 flex items-center gap-1.5">
             <Icon name="star" filled className="h-5 w-5 text-[#84cc16]" />
-            <span className="text-[15px] font-extrabold">{(b.averageRating ?? 5).toFixed(1)}</span>
+            <span className="text-[15px] font-extrabold">{avg.toFixed(1)}</span>
             <span className="text-sm text-gray-500">({total}) نظر</span>
           </p>
         ) : (

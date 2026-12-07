@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons";
 import { Banner, BusinessImage, Stars } from "@/components/ui";
 import { FullMapPicker } from "@/components/MapPicker";
 import { LimeSpinner } from "@/components/SubHeader";
+import { CategorySelect, DistanceSlider, RatingRow, Toggle } from "@/components/SearchFilters";
 
 type Sort = "nearest" | "newest" | "rating" | "popular";
 
@@ -18,16 +19,6 @@ interface Loc { lat: number; lng: number; address: string | null }
 function formatDistance(km: number) {
   if (km < 1) return `${toFaDigits(Math.round(km * 1000))} متر`;
   return `${toFaDigits(km.toFixed(2).replace(".", "/"))} کیلومتر`;
-}
-
-/** Green toggle switch (Flutter: bright green ON, grey OFF, knob right/left). */
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-[#22c55e]" : "bg-gray-300"}`}>
-      <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "right-0.5" : "left-0.5"}`} />
-    </button>
-  );
 }
 
 function SearchInner() {
@@ -125,20 +116,14 @@ function SearchInner() {
         <input className="field !pl-4 !pr-11" placeholder="جستجو..." value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && runSearch()} />
         <Icon name="search" className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
       </div>
-      {/* دسته‌بندی‌ها */}
+      {/* دسته‌بندی‌ها — custom dropdown so the menu aligns with the field */}
       <div>
-        <h3 className="mb-2 text-right text-[15px] font-bold">دسته‌بندی‌ها</h3>
-        <div className="relative">
-          <select className="field appearance-none !pl-4 !pr-4" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">یک دسته‌بندی انتخاب کنید</option>
-            {top.map((c) => <option key={c.uuid} value={c.uuid}>{c.name}</option>)}
-          </select>
-          <Icon name="chevron-down" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
-        </div>
+        <h3 className="mb-2 text-right text-[17px] font-extrabold">دسته‌بندی‌ها</h3>
+        <CategorySelect options={top} value={category} onChange={setCategory} />
       </div>
       {/* موقعیت — address field, opens the fullscreen map picker */}
       <div>
-        <h3 className="mb-2 text-right text-[15px] font-bold">موقعیت</h3>
+        <h3 className="mb-2 text-right text-[17px] font-extrabold">موقعیت</h3>
         <button type="button" onClick={() => setMapOpen(true)} className="field flex w-full items-center justify-between text-right">
           <span className={loc ? "text-gray-900" : "text-gray-400"}>{loc ? (loc.address ?? "موقعیت انتخاب‌شده") : "آدرس"}</span>
           <Icon name="location" className="h-5 w-5 shrink-0 text-gray-500" />
@@ -152,36 +137,22 @@ function SearchInner() {
       {/* فاصله — toggle + 1–50 km slider (no numeric readout, like the app) */}
       <div>
         <div className="flex items-center justify-between">
-          <h3 className="text-right text-[15px] font-bold">فاصله</h3>
+          <h3 className="text-right text-[17px] font-extrabold">فاصله</h3>
           <Toggle on={distanceOn} onChange={tryDistance} label="فاصله" />
         </div>
-        <div className={`mt-3 ${distanceOn ? "" : "pointer-events-none opacity-40"}`}>
-          <div className="flex items-center justify-between text-xs text-gray-500">
-            <span>کیلومتر {toFaDigits(50)}</span>
-            <span>کیلومتر {toFaDigits(1)}</span>
-          </div>
-          <input type="range" min={1} max={50} step={1} dir="rtl" value={distanceKm}
-            onChange={(e) => setDistanceKm(Number(e.target.value))}
-            className="mt-1 w-full accent-[#22c55e]" aria-label="فاصله" />
+        <div className="mt-2">
+          <DistanceSlider value={distanceKm} onChange={setDistanceKm} disabled={!distanceOn} />
         </div>
       </div>
       {/* دارای تصویر */}
       <div className="flex items-center justify-between">
-        <h3 className="text-right text-[15px] font-bold">دارای تصویر</h3>
+        <h3 className="text-right text-[17px] font-extrabold">دارای تصویر</h3>
         <Toggle on={photoOn} onChange={setPhotoOn} label="دارای تصویر" />
       </div>
       {/* امتیاز */}
       <div>
-        <h3 className="mb-2 text-right text-[15px] font-bold">امتیاز</h3>
-        <div className="grid grid-cols-4 gap-2">
-          {[1, 2, 3, 4].map((n) => (
-            <button key={n} type="button" onClick={() => setRating(rating === n ? 0 : n)}
-              className={`flex items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-bold ${rating === n ? "border-[#7c3aed] bg-[#ede9fe] text-[#7c3aed]" : "border-[#ececf1] bg-white text-gray-700"}`}>
-              <Icon name="star" filled className="h-4 w-4 text-amber-400" />
-              {toFaDigits(n)}+
-            </button>
-          ))}
-        </div>
+        <h3 className="mb-2 text-right text-[17px] font-extrabold">امتیاز</h3>
+        <RatingRow rating={rating} onChange={setRating} />
       </div>
       <button className="btn-primary" onClick={() => { setFilterOpen(false); runSearch(); }} disabled={loading}>
         {loading ? "در حال جستجو..." : "جستجو"}
@@ -190,15 +161,16 @@ function SearchInner() {
   );
 
   return (
-    <div className="mx-auto max-w-[430px] lg:max-w-none">
-      <h1 className="mb-4 text-xl font-extrabold">جستجو</h1>
-      <div className="card rounded-2xl p-4 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <span />
-          <button className="text-sm font-semibold text-[#7c3aed]" onClick={clearAll}>پاک کردن همه</button>
+    // Flutter search page (user screenshot 2026-12-06): plain white page,
+    // no card around the form; the header row has «جستجو» CENTRED and
+    // «پاک کردن همه» in purple at the far LEFT.
+    <div className="-mx-4 -mt-4 min-h-dvh bg-white px-4 pt-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
+      <div className="mx-auto max-w-[430px] lg:max-w-none">
+        <div className="relative flex items-center justify-center">
+          <h1 className="text-xl font-extrabold">جستجو</h1>
+          <button className="absolute left-0 text-sm font-semibold text-[#7c3aed]" onClick={clearAll}>پاک کردن همه</button>
         </div>
-        {form}
-      </div>
+        <div className="mt-5">{form}</div>
 
       {error && <div className="mt-4"><Banner>{error}</Banner></div>}
 
@@ -291,6 +263,7 @@ function SearchInner() {
           }}
         />
       )}
+      </div>
     </div>
   );
 }

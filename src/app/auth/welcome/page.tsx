@@ -14,7 +14,9 @@ export default function WelcomePage() {
   return (
     <SubPage>
       <div className="flex min-h-dvh flex-col">
-        <div className="flex pt-3">
+        {/* Back chevron at the top-LEFT (physical left — in this RTL row
+            that is justify-end), as in the app. */}
+        <div className="flex justify-end pt-3">
           <BackChevron fallback="/profile" />
         </div>
         <div className="flex flex-col items-center pt-9 text-center">

@@ -2,18 +2,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Business, Category, City, Province, SAVEH_UUID, apiClient, sortPopular } from "@/lib/api";
-import { toFaDigits } from "@/lib/format";
 import { Icon } from "./icons";
 import { BusinessCard, BusinessImage, SectionHead } from "./ui";
 import { LimeSpinner } from "./SubHeader";
 
-export default function HomeClient({ provinces, cities, topCategories, initialBusinesses, popularBusinesses, total }: {
-  provinces: Province[]; cities: City[]; topCategories: Category[]; initialBusinesses: Business[]; popularBusinesses: Business[]; total: number;
+export default function HomeClient({ provinces, cities, topCategories, initialBusinesses, popularBusinesses }: {
+  provinces: Province[]; cities: City[]; topCategories: Category[]; initialBusinesses: Business[]; popularBusinesses: Business[];
 }) {
   const [city, setCity] = useState<City | null>(cities.find((c) => c.uuid === SAVEH_UUID) ?? cities[0] ?? null);
   const [businesses, setBusinesses] = useState<Business[]>(initialBusinesses);
   const [popular, setPopular] = useState<Business[]>(popularBusinesses);
-  const [count, setCount] = useState(total);
   const [sheet, setSheet] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -22,19 +20,21 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
     try {
       const r = await apiClient<{ data: Business[]; meta?: { total?: number } }>(
         `/businesses?nearestCityUuid[eq]=${c.uuid}&perPage=20`);
-      setBusinesses(r.data ?? []); setPopular(sortPopular(r.data ?? [])); setCount(r.meta?.total ?? r.data?.length ?? 0);
+      setBusinesses(r.data ?? []); setPopular(sortPopular(r.data ?? []));
     } catch { /* keep previous list */ }
     setLoading(false);
   }
 
   return (
     <div className="mx-auto max-w-[430px] lg:max-w-none">
-      {/* City pill */}
-      <button onClick={() => setSheet(true)} className="card mb-4 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-sm">
-        <Icon name="location" className="h-5 w-5 text-[#7c3aed]" />
-        {city?.name ?? "انتخاب شهر"}
-        <Icon name="chevron-down" className="h-4 w-4 text-gray-400" />
-      </button>
+      {/* City pill — centred on the page (user request 2026-12-06). */}
+      <div className="mb-4 flex justify-center">
+        <button onClick={() => setSheet(true)} className="card flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-sm">
+          <Icon name="location" className="h-5 w-5 text-[#7c3aed]" />
+          {city?.name ?? "انتخاب شهر"}
+          <Icon name="chevron-down" className="h-4 w-4 text-gray-400" />
+        </button>
+      </div>
 
       {/* Categories */}
       <SectionHead title="دسته‌بندی‌ها" href="/categories" />
@@ -58,7 +58,6 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
           {/* Nearby */}
           <div className="mt-6">
             <SectionHead title="کسب‌وکارهای نزدیک شما" href="/nearby" />
-            <p className="mb-3 text-xs text-gray-500">{`${toFaDigits(count)} نتیجه`}</p>
             {businesses.length === 0 && (
               <div className="card rounded-2xl p-6 text-center text-sm text-gray-500">نتیجه‌ای یافت نشد<br />عبارت دیگری را امتحان کنید</div>
             )}

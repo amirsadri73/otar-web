@@ -17,5 +17,5 @@ export default async function Home() {
   // then the 0-comment ones. The list API's orderBy does not change the order,
   // so the sort is done here, exactly reproducing the Flutter order.
   const popular = [...(nearby.data ?? [])].sort((a, b) => (b.commentsCount ?? 0) - (a.commentsCount ?? 0));
-  return <HomeClient provinces={provinces} cities={cities} topCategories={topCategories} initialBusinesses={nearby.data ?? []} popularBusinesses={popular} total={nearby.meta?.total ?? nearby.data?.length ?? 0} />;
+  return <HomeClient provinces={provinces} cities={cities} topCategories={topCategories} initialBusinesses={nearby.data ?? []} popularBusinesses={popular} />;
 }
