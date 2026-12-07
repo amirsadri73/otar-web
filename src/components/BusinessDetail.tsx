@@ -8,6 +8,8 @@ import { Icon, IconName } from "./icons";
 import { Banner, BusinessImage } from "./ui";
 import { useAuth } from "./providers";
 
+const TABS = ["info", "reviews", "gallery"] as const;
+
 export default function BusinessDetail({ business: b, initialComments, totalComments }: {
   business: Business; initialComments: CommentItem[]; totalComments: number;
 }) {
@@ -183,9 +185,9 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
           back chevron at the TOP-LEFT, heart at the TOP-RIGHT. */}
       <div className="relative -mx-4 overflow-hidden lg:-mx-6">
         {hero ? <img src={hero} alt={b.title} className="h-[360px] w-full object-cover" /> : <BusinessImage b={b} className="h-[360px] w-full" />}
-        <button onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} aria-label="بازگشت" className="absolute left-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow"><Icon name="chevron-left" className="h-6 w-6" /></button>
-        <button onClick={toggleFav} aria-label="افزودن به علاقه‌مندی‌ها" className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow">
-          <Icon name="heart" filled={fav} className={`h-6 w-6 ${fav ? "text-[#7c3aed]" : "text-gray-800"}`} />
+        <button onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} aria-label="بازگشت" className="group absolute left-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow transition-[background-color,box-shadow] duration-200 hover:bg-white hover:shadow-md"><Icon name="chevron-left" className="h-6 w-6 transition-transform duration-200 group-hover:scale-110" /></button>
+        <button onClick={toggleFav} aria-label="افزودن به علاقه‌مندی‌ها" className="group absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow transition-[background-color,box-shadow] duration-200 hover:bg-white hover:shadow-md">
+          <Icon name="heart" filled={fav} className={`h-6 w-6 transition-transform duration-200 group-hover:scale-110 ${fav ? "text-[#7c3aed]" : "text-gray-800"}`} />
         </button>
       </div>
 
@@ -215,20 +217,21 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
 
       {/* Actions — plain, icon above label, no button background. With a
           phone number there are THREE (تماس rightmost); without one, the
-          two from the earlier capture. */}
+          two from the earlier capture. Each one tints its background and
+          grows its icon on hover. */}
       <div className={`mt-6 grid ${b.mobileNumber || b.landlineNumber ? "grid-cols-3" : "grid-cols-2"}`}>
         {(b.mobileNumber || b.landlineNumber) && (
-          <a href={`tel:${b.mobileNumber ?? b.landlineNumber}`} className="flex flex-col items-center gap-2 py-1 text-[15px] font-bold">
-            <Icon name="phone-call" className="h-7 w-7" />
+          <a href={`tel:${b.mobileNumber ?? b.landlineNumber}`} className="group flex flex-col items-center gap-2 rounded-xl py-2 text-[15px] font-bold transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/10">
+            <Icon name="phone-call" className="h-7 w-7 transition-transform duration-200 group-hover:scale-110" />
             تماس
           </a>
         )}
-        <a href={mapsLink(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-2 py-1 text-[15px] font-bold">
-          <Icon name="location" className="h-7 w-7" />
+        <a href={mapsLink(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className="group flex flex-col items-center gap-2 rounded-xl py-2 text-[15px] font-bold transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/10">
+          <Icon name="location" className="h-7 w-7 transition-transform duration-200 group-hover:scale-110" />
           مسیریابی
         </a>
-        <button onClick={share} className="flex flex-col items-center gap-2 py-1 text-[15px] font-bold">
-          <Icon name="share" className="h-7 w-7" />
+        <button onClick={share} className="group flex flex-col items-center gap-2 rounded-xl py-2 text-[15px] font-bold transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/10">
+          <Icon name="share" className="h-7 w-7 transition-transform duration-200 group-hover:scale-110" />
           اشتراک‌گذاری
         </button>
       </div>
@@ -236,15 +239,23 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
 
       {/* Tabs — in the Flutter app اطلاعات is on the LEFT, نظرات centre,
           گالری on the RIGHT, so this row is laid out LTR. The active tab's
-          text stays BLACK (bold); only its underline is purple. */}
-      <div dir="ltr" className="mt-7 flex border-b border-[#ececf1]">
-        {(["info", "reviews", "gallery"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`flex-1 border-b-[3px] pb-2.5 text-[15px] ${tab === t ? "border-[#7c3aed] font-extrabold text-gray-900 dark:text-gray-100" : "border-transparent font-medium text-gray-400"}`}>
+          text stays BLACK (bold); only its underline is purple, and one
+          shared bar SLIDES along the row (LTR: index 0 sits at the left). */}
+      <div dir="ltr" className="relative mt-7 flex border-b border-[#ececf1]">
+        <span aria-hidden
+          className="pointer-events-none absolute bottom-[-1px] left-0 h-[3px] w-1/3 rounded-full bg-[#7c3aed] transition-transform duration-300 ease-out motion-reduce:transition-none"
+          style={{ transform: `translateX(${TABS.indexOf(tab) * 100}%)` }} />
+        {TABS.map((t) => (
+          <button key={t} onClick={() => setTab(t)}
+            className={`flex-1 pb-2.5 text-[15px] transition-colors duration-200 hover:text-gray-700 dark:hover:text-gray-200 ${tab === t ? "font-extrabold text-gray-900 dark:text-gray-100" : "font-medium text-gray-400"}`}>
             {t === "info" ? "اطلاعات" : t === "reviews" ? "نظرات" : "گالری"}
           </button>
         ))}
       </div>
 
+      {/* Keyed on the tab so the newly shown panel fades in, like the
+          bottom tab bar's pages. */}
+      <div key={tab} className="page-enter">
       {tab === "info" && (
         // Flutter card order (user screenshot 2026-12-06): بیوگرافی,
         // اطلاعات تماس, آدرس, ساعات کاری, دسته‌بندی‌ها.
@@ -340,13 +351,13 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#ececf1] bg-white dark:border-[#2a2a32] dark:bg-[#101014]">
           <div className="mx-auto flex max-w-[430px] gap-3 px-4 py-3 lg:max-w-[720px]">
             <button onClick={openRate} disabled={openingRate}
-              className="flex h-12 flex-[55] items-center justify-center rounded-xl bg-[#84cc16] text-[15px] font-bold text-gray-900">
+              className="flex h-12 flex-[55] items-center justify-center rounded-xl bg-[#84cc16] text-[15px] font-bold text-gray-900 transition-colors duration-200 hover:bg-[#76bd12]">
               {openingRate
                 ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-900/25 border-t-gray-900" />
                 : "امتیازدهی"}
             </button>
             <button onClick={openComment}
-              className="flex h-12 flex-[42] items-center justify-center rounded-xl border border-gray-300 bg-white text-[15px] font-bold text-gray-900 dark:border-[#3a3a42] dark:bg-transparent dark:text-gray-100">
+              className="flex h-12 flex-[42] items-center justify-center rounded-xl border border-gray-300 bg-white text-[15px] font-bold text-gray-900 transition-colors duration-200 hover:bg-gray-50 dark:border-[#3a3a42] dark:bg-transparent dark:text-gray-100 dark:hover:bg-white/5">
               نوشتن نظر
             </button>
           </div>
@@ -359,6 +370,7 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
           {pics.map((p) => <img key={p.uuid} src={p.picturePath} alt={b.title} className="h-44 w-full rounded-2xl object-cover" />)}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -50,3 +50,17 @@ body { background: var(--color-appbg); color: var(--color-ink); }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 .leaflet-container { font-family: var(--font-sans); z-index: 1; }
+
+/* Fade-in for the new page after switching bottom tabs. Opacity only, so
+   position:fixed sheets inside a page keep the viewport as their container. */
+@keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
+.page-enter { animation: page-enter .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
+
+/* Bottom sheets rise from the bottom edge while the dimmed backdrop fades in
+   (home city picker). */
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-in { animation: sheet-in .28s cubic-bezier(.22, 1, .36, 1); }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+.backdrop-in { animation: backdrop-in .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sheet-in, .backdrop-in { animation: none; } }

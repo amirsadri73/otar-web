@@ -23,6 +23,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // pushed screens: no app bar and no tab bar — they carry their own header
   // (back chevron + centred title, see SubHeader).
   const bare = hideNav || pathname === "/notifications" || pathname.startsWith("/business/") || (pathname.startsWith("/profile/") && pathname !== "/profile");
+  const activeIndex = NAV.findIndex((n) => n.href === pathname || (n.href !== "/" && pathname.startsWith(n.href)));
   useEffect(() => { setDark(document.documentElement.dataset.theme === "dark"); }, [pathname]);
   const toggleTheme = () => {
     const next = dark ? "light" : "dark";
@@ -50,21 +51,26 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
       )}
 
-      <main className={bare ? "flex-1 px-4 lg:px-6" : "flex-1 px-4 pb-28 pt-4 lg:px-6 lg:pb-10"}>{children}</main>
+      <main className={bare ? "flex-1 px-4 lg:px-6" : "flex-1 px-4 pb-28 pt-4 lg:px-6 lg:pb-10"}>
+        {/* Keyed on the route so switching tabs fades the new page in. */}
+        <div key={pathname} className={bare ? undefined : "page-enter"}>{children}</div>
+      </main>
 
       {!bare && (
         <nav className="fixed inset-x-0 bottom-0 z-40 overflow-hidden rounded-t-3xl bg-white lg:static lg:mt-8 lg:rounded-2xl dark:bg-[#1c1c22]">
-          <div className="mx-auto grid max-w-[430px] grid-cols-3 lg:max-w-none">
-            {NAV.map((n) => {
-              const active = pathname === n.href || (n.href !== "/" && pathname.startsWith(n.href));
-              return (
-                <Link key={n.href} href={n.href} aria-label={n.label}
-                  className={`relative flex items-center justify-center py-4 ${active ? "bg-[#f0fdf4] dark:bg-[#1e2b1e]" : ""}`}>
-                  {active && <span className="absolute inset-x-0 top-0 h-1 bg-[#84cc16]" />}
-                  <Icon name={n.icon} className="h-6 w-6 text-gray-700 dark:text-gray-300" />
-                </Link>
-              );
-            })}
+          <div className="relative mx-auto grid max-w-[430px] grid-cols-3 lg:max-w-none">
+            {/* One lime bar that SLIDES along the top edge to the active tab.
+                The document is RTL, so the first tab sits at the RIGHT: the
+                bar starts at the left edge and translateX walks it back. */}
+            <span aria-hidden
+              className="pointer-events-none absolute left-0 top-0 h-1 w-1/3 bg-[#84cc16] transition-transform duration-300 ease-out motion-reduce:transition-none"
+              style={{ transform: `translateX(${(NAV.length - 1 - Math.max(activeIndex, 0)) * 100}%)` }} />
+            {NAV.map((n) => (
+              <Link key={n.href} href={n.href} aria-label={n.label}
+                className="group relative flex items-center justify-center py-4 transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/5">
+                <Icon name={n.icon} className="h-6 w-6 text-gray-700 transition-transform duration-200 group-hover:scale-110 dark:text-gray-300" />
+              </Link>
+            ))}
           </div>
         </nav>
       )}

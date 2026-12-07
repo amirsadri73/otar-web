@@ -133,8 +133,8 @@ export default function BusinessListPage({
 
       {/* Sort sheet — two radios + اعمال (Flutter) */}
       {sortOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setSortOpen(false)}>
-          <div className="w-full max-w-[430px] rounded-t-3xl bg-white p-5 pb-8" onClick={(e) => e.stopPropagation()}>
+        <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setSortOpen(false)}>
+          <div className="sheet sheet-in w-full max-w-[430px] rounded-t-3xl bg-white p-5 pb-8" onClick={(e) => e.stopPropagation()}>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-lg font-extrabold">مرتب‌سازی</h3>
               <button onClick={() => setSortOpen(false)} aria-label="بستن"><Icon name="close" className="h-6 w-6" /></button>

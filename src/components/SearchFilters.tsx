@@ -143,9 +143,9 @@ export function RatingRow({ rating, onChange }: { rating: number; onChange: (v: 
     <div className="grid grid-cols-4 gap-2">
       {[4, 3, 2, 1].map((n) => (
         <button key={n} type="button" dir="ltr" onClick={() => onChange(rating === n ? 0 : n)}
-          className={`flex items-center justify-center gap-1.5 rounded-[10px] py-3 ${rating === n
-            ? "border-2 border-[#7c3aed] bg-[#f5f3ff]"
-            : "border border-[#e3e3e8] bg-white dark:border-[#3a3a42] dark:bg-transparent"}`}>
+          className={`flex items-center justify-center gap-1.5 rounded-[10px] py-3 transition-colors duration-200 ${rating === n
+            ? "border-2 border-[#7c3aed] bg-[#f5f3ff] dark:bg-[#241b3a]"
+            : "border border-[#e3e3e8] bg-white hover:border-[#c4b5fd] hover:bg-[#faf7ff] dark:border-[#3a3a42] dark:bg-transparent dark:hover:border-[#7c3aed]/50 dark:hover:bg-white/5"}`}>
           <Icon name="star" filled className={`h-5 w-5 ${rating === n ? "text-[#7c3aed]" : "text-gray-900 dark:text-gray-100"}`} />
           <span className={`text-[15px] font-bold ${rating === n ? "text-[#7c3aed]" : ""}`}>{n}+</span>
         </button>
