@@ -5,6 +5,20 @@ import { apiClient } from "@/lib/api";
 import { Banner, BtnSpinner } from "@/components/ui";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
+// Desktop (lg) field per client design: bold label above a .dfield input.
+function DField({ label, required, value, onChange, type = "text", placeholder, maxLength }: {
+  label: string; required?: boolean; value: string; onChange: (v: string) => void;
+  type?: string; placeholder?: string; maxLength?: number;
+}) {
+  return (
+    <div>
+      <label className="dlabel">{label}{required && <span className="text-red-500"> *</span>}</label>
+      <input type={type} value={value} placeholder={placeholder ?? label} maxLength={maxLength}
+        onChange={(e) => onChange(e.target.value)} className="dfield" />
+    </div>
+  );
+}
+
 // Flutter forgot-password screen (verified in-app 2026-12-05): white page,
 // back chevron, centred title «بازیابی رمز عبور», one mobile field (phone
 // icon, «0/11» counter), purple «ارسال کد بازیابی», centred purple link
@@ -38,6 +52,9 @@ export default function ForgotPasswordPage() {
   }
 
   return (
+    <>
+    {/* Mobile — Flutter replica, unchanged. */}
+    <div className="lg:hidden">
     <SubPage>
       <SubHeader title="بازیابی رمز عبور" fallback="/auth/login" />
       <div className="mt-7 space-y-4 pb-10">
@@ -66,5 +83,41 @@ export default function ForgotPasswordPage() {
         )}
       </div>
     </SubPage>
+    </div>
+
+    {/* Desktop — same centred style as login/signup design. */}
+    <div className="hidden lg:block">
+      <div className="mx-auto w-full max-w-[540px] px-6 pb-24 pt-16">
+        <h1 className="text-center text-[30px] font-extrabold text-[#7c3aed]">بازیابی رمز عبور</h1>
+        {done ? (
+          <div className="mt-10 space-y-5">
+            <p className="text-center text-lg font-bold">رمز عبور با موفقیت تغییر کرد</p>
+            <p className="text-center text-[15px] leading-7 text-gray-500 dark:text-gray-400">حالا می‌توانید با رمز عبور جدید وارد شوید.</p>
+            <Link href="/auth/login" className="btn-purple-d block w-full text-center !py-4 text-base">بازگشت به صفحه ورود</Link>
+          </div>
+        ) : (
+          <form className="mt-10 space-y-5" onSubmit={(e) => { e.preventDefault(); if (sent) verify(); else send(); }}>
+            <div>
+              <DField label="شماره موبایل" required value={mobile} maxLength={11}
+                onChange={(v) => setMobile(v.replace(/[^\d]/g, ""))} />
+              <p dir="ltr" className="mt-1.5 text-left text-xs text-gray-400">{mobile.length}/11</p>
+            </div>
+            {sent && (
+              <>
+                <DField label="کد تأیید" required value={code} onChange={setCode} />
+                <DField label="رمز عبور جدید" required type="password" value={password} onChange={setPassword} />
+                <DField label="تکرار رمز عبور جدید" required type="password" value={passwordConfirmation} onChange={setPasswordConfirmation} />
+              </>
+            )}
+            <button type="submit" className="btn-purple-d w-full !py-4 text-base disabled:cursor-not-allowed disabled:opacity-55" disabled={busy} aria-busy={busy}>
+              {busy ? <BtnSpinner /> : sent ? "تأیید" : "ارسال کد بازیابی"}
+            </button>
+            {err && <Banner>{err}</Banner>}
+            <Link href="/auth/login" className="block pt-4 text-center text-[15px] font-semibold text-[#7c3aed]">بازگشت به صفحه ورود</Link>
+          </form>
+        )}
+      </div>
+    </div>
+    </>
   );
 }

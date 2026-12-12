@@ -8,7 +8,14 @@ export default async function Home() {
     getProvinces().catch(() => []),
     getCities(MARKAZI_UUID).catch(() => []),
     getCategoriesTree().catch(() => []),
-    getBusinesses({ "nearestCityUuid[eq]": SAVEH_UUID, perPage: 20 }).catch(() => ({ data: [], meta: {} }) as Paged<Business>),
+    // Desktop home cards show distance + categories, so the list is fetched
+    // with includeCategories and the Saveh centre (35.0245, 50.3536).
+    // HomeClient strips both fields before rendering the mobile variant,
+    // whose cards must stay exactly as the Flutter app's.
+    getBusinesses({
+      "nearestCityUuid[eq]": SAVEH_UUID, perPage: 20,
+      includeCategories: 1, lat: 35.0245, long: 50.3536,
+    }).catch(() => ({ data: [], meta: {} }) as Paged<Business>),
   ]);
   const topCategories = tree.filter((c) => !c.parentUuid);
   // «محبوب‌ترین کسب‌وکارها» in the Flutter app: same 6 businesses as nearby,

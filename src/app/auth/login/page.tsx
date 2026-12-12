@@ -7,6 +7,20 @@ import { Banner, BtnSpinner } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
+// Desktop (lg) field per client design: bold label above a .dfield input.
+function DField({ label, required, value, onChange, type = "text", placeholder, maxLength }: {
+  label: string; required?: boolean; value: string; onChange: (v: string) => void;
+  type?: string; placeholder?: string; maxLength?: number;
+}) {
+  return (
+    <div>
+      <label className="dlabel">{label}{required && <span className="text-red-500"> *</span>}</label>
+      <input type={type} value={value} placeholder={placeholder ?? label} maxLength={maxLength}
+        onChange={(e) => onChange(e.target.value)} className="dfield" />
+    </div>
+  );
+}
+
 // Flutter login screen (verified in-app 2026-12-05): white page, plain back
 // chevron, centred title «ورود», two text tabs — «ورود با رمز عبور» (right,
 // DEFAULT) and «ورود با پیامک» (left); active tab = purple text + purple
@@ -70,7 +84,13 @@ export default function LoginPage() {
   const tabCls = (active: boolean) =>
     `flex-1 border-b-2 pb-3 pt-1 text-center text-[15px] font-bold ${active ? "border-[#7c3aed] text-[#7c3aed]" : "border-transparent text-gray-400"}`;
 
+  const dTabCls = (active: boolean) =>
+    `flex-1 border-b-2 pb-2.5 pt-1 text-center text-sm font-bold transition-colors ${active ? "border-[#7c3aed] text-[#7c3aed]" : "border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"}`;
+
   return (
+    <>
+    {/* Mobile — Flutter replica, unchanged. */}
+    <div className="lg:hidden">
     <SubPage>
       <SubHeader title="ورود" fallback="/auth/welcome" />
       <div className="mt-5 flex">
@@ -109,5 +129,58 @@ export default function LoginPage() {
         </p>
       </div>
     </SubPage>
+    </div>
+
+    {/* Desktop — client design (login.png): centred column, purple title,
+        bold labels above fields, full-width purple button. Both existing
+        flows (username+password / SMS OTP) stay functional via small tabs. */}
+    <div className="hidden lg:block">
+      <div className="mx-auto w-full max-w-[540px] px-6 pb-24 pt-16">
+        <h1 className="text-center text-[30px] font-extrabold text-[#7c3aed]">ورود</h1>
+        <div className="mt-8 flex">
+          <button type="button" className={dTabCls(mode === "password")} onClick={() => setMode("password")}>ورود با رمز عبور</button>
+          <button type="button" className={dTabCls(mode === "sms")} onClick={() => setMode("sms")}>ورود با پیامک</button>
+        </div>
+
+        {mode === "password" ? (
+          <form className="mt-8 space-y-5" onSubmit={(e) => { e.preventDefault(); loginPassword(); }}>
+            <DField label="نام کاربری" required value={username} onChange={setUsername} />
+            <DField label="رمز عبور" required type="password" value={password} onChange={setPassword} />
+            <label className="flex cursor-pointer items-center gap-2.5 pt-1">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
+                className="h-5 w-5 shrink-0 rounded accent-[#7c3aed]" />
+              <span className="text-[15px] font-medium">مرا به خاطر بسپار</span>
+            </label>
+            <button type="submit" className="btn-purple-d w-full !py-4 text-base disabled:cursor-not-allowed disabled:opacity-55" disabled={busy} aria-busy={busy}>
+              {busy ? <BtnSpinner /> : "ورود"}
+            </button>
+            {err && <Banner>{err}</Banner>}
+            <Link href="/auth/forgot-password" className="block pt-4 text-center text-[15px] font-semibold text-[#7c3aed]">فراموشی رمز عبور؟</Link>
+          </form>
+        ) : (
+          <form className="mt-8 space-y-5" onSubmit={(e) => { e.preventDefault(); if (sent) verifyCode(); else sendCode(); }}>
+            <div>
+              <DField label="شماره موبایل" required value={mobile} maxLength={11}
+                onChange={(v) => setMobile(v.replace(/[^\d]/g, ""))} />
+              <p dir="ltr" className="mt-1.5 text-left text-xs text-gray-400">{mobile.length}/11</p>
+            </div>
+            {sent && <DField label="کد تأیید" required value={code} onChange={setCode} />}
+            <button type="submit" className="btn-purple-d w-full !py-4 text-base disabled:cursor-not-allowed disabled:opacity-55" disabled={busy} aria-busy={busy}>
+              {busy ? <BtnSpinner /> : sent ? "تأیید" : "دریافت کد تأیید"}
+            </button>
+            {sent && (
+              <button type="button" className="block w-full text-center text-[15px] font-semibold text-[#7c3aed]" onClick={sendCode}>ارسال مجدد کد</button>
+            )}
+            {err && <Banner>{err}</Banner>}
+          </form>
+        )}
+
+        <p className="mt-8 text-center text-[15px]">
+          حساب ندارید؟{" "}
+          <Link href="/auth/signup" className="font-semibold text-[#7c3aed] underline underline-offset-4">ثبت‌نام</Link>
+        </p>
+      </div>
+    </div>
+    </>
   );
 }

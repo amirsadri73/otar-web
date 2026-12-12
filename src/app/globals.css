@@ -68,3 +68,54 @@ body { background: var(--color-appbg); color: var(--color-ink); }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 .backdrop-in { animation: backdrop-in .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .sheet-in, .backdrop-in { animation: none; } }
+
+/* ===== Desktop design (Business_Directory_App UI file, 2026-12-12) =====
+   Applies at lg (≥1024px) only; the mobile UI stays exactly the Flutter
+   app. Design tokens sampled from the design PNGs: purple #7c3aed,
+   lime button #b8e740, footer #e7f7bf, hero lavender #f7f3fe. */
+.dwrap { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 24px; }
+@media (min-width: 1328px) { .dwrap { padding-inline: 0; } }
+.btn-lime {
+  background: #b8e740; color: #1a1a1e; font-weight: 700; border-radius: 10px;
+  padding: 13px 28px; font-size: 15px; transition: filter .15s;
+}
+.btn-lime:hover { filter: brightness(.96); }
+.btn-purple-d {
+  background: var(--color-primary); color: #fff; font-weight: 700; border-radius: 10px;
+  padding: 13px 28px; font-size: 15px; transition: background .15s;
+}
+.btn-purple-d:hover { background: var(--color-primary-dark); }
+.btn-outline-d {
+  border: 1.5px solid #d9d9de; border-radius: 10px; padding: 12px 28px;
+  font-weight: 700; font-size: 15px; background: #fff; transition: border-color .15s;
+}
+.btn-outline-d:hover { border-color: #b9b9c4; }
+[data-theme="dark"] .btn-outline-d { background: transparent; border-color: #3a3a42; }
+.dfield {
+  width: 100%; height: 52px; background: #fff; border: 1.5px solid #d9d9de;
+  border-radius: 10px; padding: 0 16px; font-size: 15px; outline: none;
+  transition: border-color .15s;
+}
+.dfield:focus { border-color: var(--color-primary); }
+.dfield::placeholder { color: #9ca3af; }
+textarea.dfield { height: auto; padding: 14px 16px; }
+[data-theme="dark"] .dfield { background: #232329; border-color: #3a3a42; color: #f1f1f4; }
+.dlabel { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700; }
+.dcard {
+  background: #fff; border-radius: 16px;
+  box-shadow: 0 2px 14px rgba(20, 16, 60, .08);
+}
+[data-theme="dark"] .dcard { background: #1c1c22; box-shadow: none; border: 1px solid #2a2a32; }
+/* Hero banner: pale lavender with soft bubbles, as in the design. */
+.hero-bg {
+  background:
+    radial-gradient(circle 46px at 6% 78%, rgba(167,139,250,.20) 96%, transparent),
+    radial-gradient(circle 30px at 12% 30%, rgba(167,139,250,.16) 96%, transparent),
+    radial-gradient(circle 20px at 3% 45%, rgba(167,139,250,.22) 96%, transparent),
+    radial-gradient(circle 58px at 20% 88%, rgba(167,139,250,.12) 96%, transparent),
+    radial-gradient(circle 24px at 30% 14%, rgba(167,139,250,.14) 96%, transparent),
+    linear-gradient(120deg, #f4effd 0%, #efe8fc 55%, #f8f5fe 100%);
+}
+[data-theme="dark"] .hero-bg { background: linear-gradient(120deg, #221b3a, #1c1730); }
+.footer-bg { background: #e7f7bf; }
+[data-theme="dark"] .footer-bg { background: #1e2b1e; }

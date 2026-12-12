@@ -38,6 +38,19 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   const router = useRouter();
   const pics = b.pictures ?? [];
   const hero = b.firstPicturePath || pics[0]?.picturePath;
+  // Desktop (lg) variant state — the mobile tabs/views above are untouched.
+  const [dtab, setDtab] = useState<"about" | "services" | "extra" | "reviews">("about");
+  const [selPic, setSelPic] = useState(0);
+  const [lightbox, setLightbox] = useState(false);
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const galleryUrls = pics.length ? pics.map((x) => x.picturePath) : hero ? [hero] : [];
+  const todayHours = now ? hoursForDay(b.workingHours ?? [], now) : (b.workingHours?.[0] ?? null);
+  const isOpen = now ? computeOpen(b.workingHours ?? [], now) : null;
 
   const needLogin = () => { if (!profile) { setMsg("برای ادامه وارد شوید یا ثبت‌نام کنید"); return true; } return false; };
 
@@ -99,7 +112,7 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       await apiClient(`/businesses/${b.uuid}/rating`, { method: "POST", body: JSON.stringify({ rating }) });
       // The app shows NO success message — it simply returns to the
       // detail page (نظرات tab) with the header average updated.
-      setView("detail"); setTab("reviews");
+      setView("detail"); setTab("reviews"); setDtab("reviews");
       loadAverage();
     } catch { setMsg("ثبت امتیاز انجام نشد."); }
     setBusy(false);
@@ -119,7 +132,7 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       } catch {
         setComments((c) => [{ uuid: `tmp-${Date.now()}`, content: commentText.trim(), createdAt: new Date().toISOString(), user: profile?.username ?? "شما", status: "approved", replies: [] }, ...c]);
       }
-      setCommentText(""); setView("detail"); setTab("reviews");
+      setCommentText(""); setView("detail"); setTab("reviews"); setDtab("reviews");
     } catch { setMsg("ذخیرهٔ نظر انجام نشد."); }
     setBusy(false);
   }
@@ -134,6 +147,8 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   // «ثبت امتیاز». Nothing else on the page.
   if (view === "rate") {
     return (
+      <>
+      <div className="lg:hidden">
       <div className="-mx-4 min-h-dvh bg-white px-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
         <div className="mx-auto max-w-[430px] lg:max-w-[720px]">
           <ViewHeader title="امتیازدهی" onBack={() => { setMsg(""); setView("detail"); }} />
@@ -154,6 +169,36 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
           </button>
         </div>
       </div>
+      </div>
+      {/* Desktop امتیازدهی: centred ~560px column, same state/logic. */}
+      <div className="hidden lg:block">
+        <div className="dwrap pb-24 pt-14">
+          <div className="mx-auto max-w-[560px]">
+            <button onClick={() => { setMsg(""); setView("detail"); }}
+              className="flex items-center gap-1.5 text-[15px] font-bold text-gray-500 transition-colors hover:text-[#7c3aed]">
+              <Icon name="chevron-right" className="h-5 w-5" /> بازگشت
+            </button>
+            <h1 className="mt-6 text-center text-[30px] font-extrabold text-[#7c3aed]">امتیازدهی</h1>
+            <p className="mt-2 text-center text-[15px] text-gray-500">{b.title}</p>
+            <div className="dcard mt-8 p-9">
+              <p className="text-[15px] font-bold">امتیاز</p>
+              <div dir="ltr" className="mt-6 flex items-center justify-center gap-2.5">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <button key={i} onClick={() => setRating(i)} aria-label={`امتیاز ${i}`} disabled={busy}
+                    className="transition-transform duration-150 hover:scale-110">
+                    <Icon name="star" filled={i <= rating} className={`h-12 w-12 ${i <= rating ? "text-[#84cc16]" : "text-gray-400"}`} />
+                  </button>
+                ))}
+              </div>
+              {msg && <div className="mt-6"><Banner tone="warn">{msg}</Banner></div>}
+              <button className="btn-purple-d mt-8 flex w-full items-center justify-center !py-4" onClick={submitRating} disabled={busy}>
+                {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : "ثبت امتیاز"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      </>
     );
   }
 
@@ -162,6 +207,8 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   // «ذخیرهٔ نظر» directly below it. Nothing else.
   if (view === "comment") {
     return (
+      <>
+      <div className="lg:hidden">
       <div className="-mx-4 min-h-dvh bg-white px-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
         <div className="mx-auto max-w-[430px] lg:max-w-[720px]">
           <ViewHeader title="نوشتن نظر" onBack={() => { setMsg(""); setView("detail"); }} />
@@ -175,10 +222,37 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
           </button>
         </div>
       </div>
+      </div>
+      {/* Desktop نوشتن نظر: centred ~560px column, same state/logic. */}
+      <div className="hidden lg:block">
+        <div className="dwrap pb-24 pt-14">
+          <div className="mx-auto max-w-[560px]">
+            <button onClick={() => { setMsg(""); setView("detail"); }}
+              className="flex items-center gap-1.5 text-[15px] font-bold text-gray-500 transition-colors hover:text-[#7c3aed]">
+              <Icon name="chevron-right" className="h-5 w-5" /> بازگشت
+            </button>
+            <h1 className="mt-6 text-center text-[30px] font-extrabold text-[#7c3aed]">نوشتن نظر</h1>
+            <p className="mt-2 text-center text-[15px] text-gray-500">{b.title}</p>
+            <div className="dcard mt-8 p-9">
+              <label className="dlabel" htmlFor="desktop-comment">نظر شما</label>
+              <textarea id="desktop-comment" className="dfield h-[180px] resize-none"
+                placeholder="نظر خود را بنویسید..." value={commentText}
+                onChange={(e) => setCommentText(e.target.value)} />
+              {msg && <div className="mt-5"><Banner tone="warn">{msg}</Banner></div>}
+              <button className="btn-purple-d mt-6 flex w-full items-center justify-center !py-4" onClick={submitComment} disabled={busy || !commentText.trim()}>
+                {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : "ذخیرهٔ نظر"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      </>
     );
   }
 
   return (
+    <>
+    <div className="lg:hidden">
     <div className="mx-auto max-w-[430px] lg:max-w-[720px]">
       {/* Hero — full-bleed like the Flutter app (the page is a pushed
           screen: no app bar / tab bar, see AppShell `bare`). White-circle
@@ -372,6 +446,343 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       )}
       </div>
     </div>
+      </div>
+      {/* ================= Desktop (lg ≥1024px) — client design file
+          02-business-detail.png + comments.png. Same state/logic as the
+          mobile variant above; mobile markup is untouched. ================= */}
+      <div className="hidden lg:block">
+        <div className="dwrap pb-24 pt-10">
+          {/* Breadcrumb: صفحه اصلی > دسته‌بندی > نام کسب‌وکار */}
+          <nav aria-label="مسیر" className="flex items-center gap-2 text-[15px] text-gray-600 dark:text-gray-300">
+            <Link href="/" className="transition-colors hover:text-[#7c3aed]">صفحه اصلی</Link>
+            {b.categories?.[0] && (
+              <>
+                <Icon name="chevron-left" className="h-4 w-4 text-gray-400" />
+                <Link href={`/category/${b.categories[0].uuid}`} className="transition-colors hover:text-[#7c3aed]">
+                  {b.categories[0].name}
+                </Link>
+              </>
+            )}
+            <Icon name="chevron-left" className="h-4 w-4 text-gray-400" />
+            <span className="max-w-[420px] truncate font-medium text-gray-900 dark:text-gray-100">{b.title}</span>
+          </nav>
+
+          <div className="mt-9 grid grid-cols-[440px_1fr] items-start gap-10">
+            {/* Right column: info */}
+            <div>
+              <div className="flex items-start gap-4">
+                <h1 className="text-[28px] font-extrabold leading-snug">{b.title}</h1>
+                <button onClick={toggleFav} aria-label="افزودن به علاقه‌مندی‌ها"
+                  className="mr-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#e3e3e8] transition-colors hover:border-[#7c3aed] dark:border-[#2a2a32]">
+                  <Icon name="heart" filled={fav} className={`h-6 w-6 ${fav ? "text-[#7c3aed]" : "text-gray-700 dark:text-gray-300"}`} />
+                </button>
+              </div>
+              <p className="mt-3 flex items-center gap-2.5 text-[15px]">
+                {b.categories?.[0] && <span className="font-medium">{b.categories[0].name}</span>}
+                {avg != null ? (
+                  <>
+                    <span className="flex items-center gap-1" dir="ltr">
+                      <Icon name="star" filled className="h-5 w-5 text-[#84cc16]" />
+                      <span className="font-extrabold">{avg.toFixed(1)}</span>
+                    </span>
+                    <span className="text-gray-500">({toFaDigits(total)}) نظر</span>
+                  </>
+                ) : (
+                  <span className="text-gray-400">امتیازی ثبت نشده</span>
+                )}
+              </p>
+
+              <div className="my-7 border-t border-[#e3e3e8] dark:border-[#2a2a32]" />
+
+              <div className="space-y-7 text-[17px] font-medium">
+                {b.address && (
+                  <p className="flex items-center gap-5">
+                    <Icon name="location" className="h-7 w-7 shrink-0" />
+                    <span className="leading-8">{b.address}</span>
+                  </p>
+                )}
+                {(b.mobileNumber || b.landlineNumber) && (
+                  <p className="flex items-center gap-5">
+                    <Icon name="phone-call" className="h-7 w-7 shrink-0" />
+                    <a href={`tel:${b.mobileNumber ?? b.landlineNumber}`} dir="ltr" className="transition-colors hover:text-[#7c3aed]">
+                      {b.mobileNumber ?? b.landlineNumber}
+                    </a>
+                  </p>
+                )}
+                {b.webSiteUrl && (
+                  <p className="flex items-center gap-5">
+                    <Icon name="laptop" className="h-7 w-7 shrink-0" />
+                    <a href={b.webSiteUrl} target="_blank" rel="noreferrer" dir="ltr"
+                      className="break-all transition-colors hover:text-[#7c3aed]">
+                      {b.webSiteUrl.replace(/^https?:\/\//, "")}
+                    </a>
+                  </p>
+                )}
+                {todayHours && (
+                  <p className="flex items-center gap-5">
+                    <Icon name="clock" className="h-7 w-7 shrink-0" />
+                    <span>
+                      ساعت کاری <span dir="ltr">{shortTime(todayHours.openTime)}</span> الی{" "}
+                      <span dir="ltr">{shortTime(todayHours.closeTime)}</span>
+                    </span>
+                    {isOpen != null && (
+                      <span className={`mr-auto font-bold ${isOpen ? "text-[#7c3aed]" : "text-gray-400"}`}>
+                        {isOpen ? "باز است" : "بسته است"}
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-10 flex gap-4">
+                <a href={mapsLink(b.latitude, b.longitude)} target="_blank" rel="noreferrer"
+                  className="btn-purple-d flex-[1.55] text-center !py-4">مسیریابی</a>
+                <button onClick={share} className="btn-lime flex-1 !py-4">اشتراک گذاری</button>
+              </div>
+              {msg && <div className="mt-4"><Banner tone="warn">{msg}</Banner></div>}
+            </div>
+
+            {/* Left: gallery — big image + column of 3 thumbs */}
+            <div className="flex h-[540px] gap-5">
+              {galleryUrls.length > 1 && (
+                <div className="flex w-[230px] shrink-0 flex-col gap-5">
+                  {galleryUrls.slice(0, 3).map((src, i) => (
+                    <button key={src + i} onClick={() => setSelPic(i)} aria-label={`تصویر ${i + 1}`}
+                      className={`relative flex-1 overflow-hidden rounded-2xl ${selPic === i ? "ring-2 ring-[#7c3aed] ring-offset-2 dark:ring-offset-[#101014]" : ""}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt={b.title} className="absolute inset-0 h-full w-full object-cover" />
+                      {i === 2 && galleryUrls.length > 4 && (
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-[22px] font-bold text-white" dir="ltr">
+                          +{galleryUrls.length - 4}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {galleryUrls.length > 0 ? (
+                <button onClick={() => setLightbox(true)} aria-label="مشاهده تصویر بزرگ"
+                  className="relative min-w-0 flex-1 overflow-hidden rounded-2xl">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={galleryUrls[Math.min(selPic, galleryUrls.length - 1)]} alt={b.title}
+                    className="absolute inset-0 h-full w-full object-cover" />
+                </button>
+              ) : (
+                <div className="min-w-0 flex-1 overflow-hidden rounded-2xl">
+                  <BusinessImage b={b} className="h-full w-full" />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Tabs */}
+          <div className="mt-14 flex gap-11 border-b border-[#e3e3e8] dark:border-[#2a2a32]">
+            {([
+              ["about", "درباره ما"],
+              ["services", "خدمات"],
+              ["extra", "اطلاعات تکمیلی"],
+              ["reviews", "نظرات"],
+            ] as const).map(([key, label]) => (
+              <button key={key} onClick={() => setDtab(key)}
+                className={`-mb-px border-b-[3px] pb-3.5 text-[17px] font-bold transition-colors ${
+                  dtab === key
+                    ? "border-[#7c3aed] text-[#7c3aed]"
+                    : "border-transparent text-gray-800 hover:text-[#7c3aed] dark:text-gray-200"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div key={dtab} className="page-enter py-10">
+            {dtab === "about" && (
+              <div className="flex items-start gap-6">
+                <div className="min-w-0 flex-1 rounded-2xl border border-[#d9d9de] p-8 dark:border-[#2a2a32] dark:bg-[#1c1c22]">
+                  {b.bio
+                    ? <p className="text-[16px] leading-9 text-gray-700 dark:text-gray-200">{b.bio}</p>
+                    : <p className="text-[16px] text-gray-400">توضیحی برای این کسب‌وکار ثبت نشده است.</p>}
+                </div>
+                {(b.nearestCityName || b.categories?.length || b.mobileNumber || b.landlineNumber || b.webSiteUrl) ? (
+                  <aside className="w-[340px] shrink-0 space-y-5 rounded-2xl border border-[#d9d9de] p-8 text-[15px] dark:border-[#2a2a32] dark:bg-[#1c1c22]">
+                    {b.nearestCityName && <p><span className="font-bold">شهر : </span>{b.nearestCityName}</p>}
+                    {b.categories?.length ? (
+                      <p><span className="font-bold">دسته‌بندی‌ها : </span>{b.categories.map((c) => c.name).join("، ")}</p>
+                    ) : null}
+                    {(b.mobileNumber || b.landlineNumber) && (
+                      <p><span className="font-bold">شماره تماس : </span>
+                        <span dir="ltr">{b.mobileNumber ?? b.landlineNumber}</span></p>
+                    )}
+                    {b.webSiteUrl && (
+                      <p className="break-all"><span className="font-bold">وب‌سایت : </span>
+                        <span dir="ltr">{b.webSiteUrl.replace(/^https?:\/\//, "")}</span></p>
+                    )}
+                  </aside>
+                ) : null}
+              </div>
+            )}
+
+            {dtab === "services" && (
+              <div className="max-w-3xl">
+                {b.categories?.length ? (
+                  <>
+                    <h3 className="text-[18px] font-extrabold">دسته‌بندی‌ها</h3>
+                    <div className="mt-4 flex flex-wrap gap-2.5">
+                      {b.categories.map((c) => (
+                        <Link key={c.uuid} href={`/category/${c.uuid}`}
+                          className="rounded-full bg-[#f5f3ff] px-4 py-2 text-[14px] font-bold text-[#7c3aed] transition-colors hover:bg-[#ede9fe] dark:bg-[#241b3a]">
+                          {c.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+                {b.workingHours?.length ? (
+                  <>
+                    <h3 className="mt-10 text-[18px] font-extrabold">ساعات کاری</h3>
+                    <div className="mt-4 space-y-3">
+                      {b.workingHours.map((w, i) => (
+                        <p key={i} className="flex items-center gap-3 text-[15px]">
+                          <Icon name="clock" className="h-5 w-5 text-[#84cc16]" />
+                          <span className="font-bold">{daysLabel(w.daysOfWeek)}</span>
+                          <span className="text-gray-500">
+                            <span dir="ltr">{shortTime(w.openTime)}</span> الی <span dir="ltr">{shortTime(w.closeTime)}</span>
+                          </span>
+                        </p>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+                {!b.categories?.length && !b.workingHours?.length && (
+                  <p className="text-gray-400">اطلاعاتی ثبت نشده است.</p>
+                )}
+              </div>
+            )}
+
+            {dtab === "extra" && (
+              <div className="rounded-2xl border border-[#d9d9de] p-8 dark:border-[#2a2a32] dark:bg-[#1c1c22]">
+                <dl className="grid grid-cols-2 gap-x-12 gap-y-6 text-[15px]">
+                  {b.address && (
+                    <div><dt className="font-bold">آدرس</dt><dd className="mt-1.5 leading-7 text-gray-600 dark:text-gray-300">{b.address}</dd></div>
+                  )}
+                  {(b.nearestCityName || b.provinceName) && (
+                    <div><dt className="font-bold">شهر / استان</dt>
+                      <dd className="mt-1.5 text-gray-600 dark:text-gray-300">{[b.nearestCityName, b.provinceName].filter(Boolean).join("، ")}</dd></div>
+                  )}
+                  {b.mobileNumber && (
+                    <div><dt className="font-bold">شماره موبایل</dt>
+                      <dd className="mt-1.5"><a href={`tel:${b.mobileNumber}`} dir="ltr" className="text-gray-600 hover:text-[#7c3aed] dark:text-gray-300">{b.mobileNumber}</a></dd></div>
+                  )}
+                  {b.landlineNumber && (
+                    <div><dt className="font-bold">تلفن ثابت</dt>
+                      <dd className="mt-1.5"><a href={`tel:${b.landlineNumber}`} dir="ltr" className="text-gray-600 hover:text-[#7c3aed] dark:text-gray-300">{b.landlineNumber}</a></dd></div>
+                  )}
+                  {b.webSiteUrl && (
+                    <div><dt className="font-bold">وب‌سایت</dt>
+                      <dd className="mt-1.5 break-all"><a href={b.webSiteUrl} target="_blank" rel="noreferrer" dir="ltr" className="text-gray-600 hover:text-[#7c3aed] dark:text-gray-300">{b.webSiteUrl}</a></dd></div>
+                  )}
+                  {b.postalCode && (
+                    <div><dt className="font-bold">کد پستی</dt><dd className="mt-1.5 text-gray-600 dark:text-gray-300" dir="ltr">{b.postalCode}</dd></div>
+                  )}
+                  {b.categories?.length ? (
+                    <div><dt className="font-bold">دسته‌بندی‌ها</dt>
+                      <dd className="mt-1.5 text-gray-600 dark:text-gray-300">{b.categories.map((c) => c.name).join("، ")}</dd></div>
+                  ) : null}
+                  {b.workingHours?.length ? (
+                    <div><dt className="font-bold">ساعات کاری</dt>
+                      <dd className="mt-1.5 space-y-1.5 text-gray-600 dark:text-gray-300">
+                        {b.workingHours.map((w, i) => (
+                          <p key={i}>{daysLabel(w.daysOfWeek)} : <span dir="ltr">{shortTime(w.openTime)}</span> الی <span dir="ltr">{shortTime(w.closeTime)}</span></p>
+                        ))}
+                      </dd></div>
+                  ) : null}
+                </dl>
+              </div>
+            )}
+
+            {dtab === "reviews" && (
+              <div>
+                <h2 className="text-[22px] font-extrabold">نظرات کاربران ({toFaDigits(total)})</h2>
+                {/* Summary — design's distribution bars are omitted: the API
+                    returns no rating distribution (only the average). */}
+                <div className="mt-8 flex items-start border-b border-[#e3e3e8] pb-10 dark:border-[#2a2a32]">
+                  <div className="flex gap-4">
+                    <button onClick={openRate} disabled={openingRate}
+                      className="btn-lime flex min-w-[150px] items-center justify-center !py-3.5">
+                      {openingRate
+                        ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-900/25 border-t-gray-900" />
+                        : "امتیازدهی"}
+                    </button>
+                    <button onClick={openComment} className="btn-outline-d min-w-[150px] !py-3.5">نوشتن نظر</button>
+                  </div>
+                  <div className="mr-auto text-center">
+                    <p className="text-[64px] font-extrabold leading-none" dir="ltr">
+                      {avg != null ? avg.toFixed(1) : "—"}
+                    </p>
+                    <p className="mt-4 flex items-center justify-center gap-1" dir="ltr">
+                      {[1, 2, 3, 4, 5].map((i) => (
+                        <Icon key={i} name="star" filled={avg != null && i <= Math.round(avg)}
+                          className={`h-7 w-7 ${avg != null && i <= Math.round(avg) ? "text-gray-900 dark:text-gray-100" : "text-gray-300 dark:text-gray-600"}`} />
+                      ))}
+                    </p>
+                    <p className="mt-3.5 text-[15px] text-gray-500">براساس {toFaDigits(total)} نظر</p>
+                  </div>
+                </div>
+
+                {comments.length === 0 && (
+                  <p className="py-10 text-center text-[15px] text-gray-500">هنوز نظری ثبت نشده است.</p>
+                )}
+                <div className="divide-y divide-[#e3e3e8] dark:divide-[#2a2a32]">
+                  {comments.map((c) => (
+                    <article key={c.uuid} className="py-7">
+                      <div className="flex items-center gap-4">
+                        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#e8e8ec] dark:bg-[#2a2a32]">
+                          <Icon name="user" className="h-7 w-7 text-gray-500" />
+                        </span>
+                        <span className="text-[16px] font-bold">
+                          {typeof c.user === "string" ? c.user : c.user?.firstname ?? c.user?.username ?? "کاربر"}
+                        </span>
+                        <span className="mr-auto text-[13px] text-gray-400">{timeAgoFa(c.createdAt)}</span>
+                      </div>
+                      <p className="mt-3 pr-[72px] text-[15px] leading-8 text-gray-700 dark:text-gray-200">{c.content}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Lightbox */}
+        {lightbox && galleryUrls.length > 0 && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85" onClick={() => setLightbox(false)}>
+            <button aria-label="بستن" onClick={() => setLightbox(false)}
+              className="absolute left-6 top-6 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-gray-900">
+              <Icon name="close" className="h-6 w-6" />
+            </button>
+            {galleryUrls.length > 1 && (
+              <>
+                <button aria-label="تصویر قبلی"
+                  onClick={(e) => { e.stopPropagation(); setSelPic((selPic - 1 + galleryUrls.length) % galleryUrls.length); }}
+                  className="absolute right-6 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-gray-900">
+                  <Icon name="chevron-right" className="h-6 w-6" />
+                </button>
+                <button aria-label="تصویر بعدی"
+                  onClick={(e) => { e.stopPropagation(); setSelPic((selPic + 1) % galleryUrls.length); }}
+                  className="absolute left-6 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-gray-900">
+                  <Icon name="chevron-left" className="h-6 w-6" />
+                </button>
+              </>
+            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={galleryUrls[Math.min(selPic, galleryUrls.length - 1)]} alt={b.title}
+              className="max-h-[85vh] max-w-[88vw] rounded-xl object-contain"
+              onClick={(e) => e.stopPropagation()} />
+            <span className="absolute bottom-6 text-[14px] font-bold text-white" dir="ltr">
+              {Math.min(selPic, galleryUrls.length - 1) + 1} / {galleryUrls.length}
+            </span>
+          </div>
+        )}
+      </div>
+      </>
   );
 }
 
@@ -403,4 +814,51 @@ function InfoCard({ title, icon, children }: { title: string; icon: IconName; ch
       {children}
     </section>
   );
+}
+
+
+/** daysOfWeek bitmask index for a date: bit 0 = Saturday … bit 6 = Friday
+ *  (see daysLabel in format.ts). JS getDay(): Sunday=0 … Saturday=6. */
+function dayBitIndex(d: Date): number {
+  return (d.getDay() + 1) % 7;
+}
+
+function minutesOf(t: string): number {
+  const [h, m] = t.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+/** The working-hours entry covering today (for the «ساعت کاری» row);
+ *  falls back to the first entry when today is not listed. */
+function hoursForDay(
+  hours: { daysOfWeek: number; openTime: string; closeTime: string }[],
+  now: Date,
+) {
+  if (!hours.length) return null;
+  const bit = 1 << dayBitIndex(now);
+  return hours.find((w) => w.daysOfWeek & bit) ?? hours[0];
+}
+
+/** «باز است» / «بسته است» from workingHours, incl. overnight ranges
+ *  (close ≤ open means it closes after midnight). Null = no hours data. */
+function computeOpen(
+  hours: { daysOfWeek: number; openTime: string; closeTime: string }[],
+  now: Date,
+): boolean | null {
+  if (!hours.length) return null;
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const todayBit = 1 << dayBitIndex(now);
+  const yesterdayBit = 1 << ((dayBitIndex(now) + 6) % 7);
+  for (const w of hours) {
+    const open = minutesOf(w.openTime);
+    const close = minutesOf(w.closeTime);
+    if (close > open) {
+      if ((w.daysOfWeek & todayBit) && mins >= open && mins < close) return true;
+    } else {
+      // Overnight: opens today evening, or still open from yesterday.
+      if ((w.daysOfWeek & todayBit) && mins >= open) return true;
+      if ((w.daysOfWeek & yesterdayBit) && mins < close) return true;
+    }
+  }
+  return false;
 }

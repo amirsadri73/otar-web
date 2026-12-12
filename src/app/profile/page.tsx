@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/providers";
 import { Icon, IconName } from "@/components/icons";
 import { LimeSpinner } from "@/components/SubHeader";
+import { ProfileSidebar, profileSidebarItems } from "@/components/desktop";
 import { useState } from "react";
 
 // The Flutter profile tab, verified in-app 2026-12-05 (signed-in + guest):
@@ -13,6 +14,9 @@ import { useState } from "react";
 // bright lime-green «ورود / ثبت‌نام» button with dark text. Below both:
 // ONE continuous list of the same 9 rows — black outline icons on the
 // right, hairline dividers, no chevrons, tall airy rows (~57px pitch).
+//
+// Desktop (no design screen — composed per SPEC): profile sidebar +
+// account summary card (avatar, name, email, phone, menu shortcuts).
 const MENU: { href: string; icon: IconName; title: string; authOnly?: boolean }[] = [
   { href: "/profile/businesses", icon: "bag", title: "کسب‌وکارهای من", authOnly: true },
   { href: "/register-business", icon: "plus-circle", title: "ثبت کسب‌وکار جدید", authOnly: true },
@@ -23,6 +27,15 @@ const MENU: { href: string; icon: IconName; title: string; authOnly?: boolean }[
   { href: "/profile/privacy", icon: "lock", title: "حریم خصوصی" },
   { href: "/profile/terms", icon: "terms", title: "قوانین و شرایط" },
   { href: "/profile/language", icon: "globe", title: "زبان برنامه" },
+];
+
+const SHORTCUTS: { href: string; icon: IconName; title: string }[] = [
+  { href: "/profile/edit", icon: "edit", title: "ویرایش پروفایل" },
+  { href: "/profile/businesses", icon: "bag", title: "کسب و کارهای من" },
+  { href: "/favorites", icon: "heart", title: "علاقه مندی ها" },
+  { href: "/profile/comments", icon: "heart", title: "نظرات من" },
+  { href: "/register-business", icon: "plus-circle", title: "ثبت کسب‌وکار جدید" },
+  { href: "/profile/settings", icon: "settings", title: "تنظیمات" },
 ];
 
 function MenuList({ guest }: { guest: boolean }) {
@@ -55,50 +68,107 @@ export default function ProfilePage() {
   const { profile, loading, logout } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   if (loading) return (
-    <div className="-mx-4 -mt-4 min-h-[70dvh] bg-white px-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
-      <LimeSpinner />
-    </div>
+    <>
+      <div className="lg:hidden">
+        <div className="-mx-4 -mt-4 min-h-[70dvh] bg-white px-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
+          <LimeSpinner />
+        </div>
+      </div>
+      <div className="hidden lg:block"><LimeSpinner /></div>
+    </>
   );
 
   const line1 = profile?.email ?? profile?.username
     ?? ([profile?.firstname ?? profile?.firstName, profile?.lastname ?? profile?.lastName].filter(Boolean).join(" ") || "کاربر");
   const line2 = profile?.mobileNumber ?? "";
+  const displayName = [profile?.firstname ?? profile?.firstName, profile?.lastname ?? profile?.lastName].filter(Boolean).join(" ")
+    || profile?.username || "کاربر";
 
   return (
-    <div className="-mx-4 -mt-4 bg-white px-4 pb-4 pt-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
-      <div className="mx-auto max-w-[430px] lg:max-w-[640px]">
-        {!profile ? (
-          <>
-            {/* Guest header — centred avatar + welcome + lime button */}
-            <div className="flex flex-col items-center pb-7 pt-2 text-center">
-              <Avatar size={76} />
-              <p className="mt-4 text-lg font-extrabold">به اتار خوش آمدید</p>
-              <p className="mt-1.5 text-sm text-gray-500">برای مشاهده پروفایل و مدیریت کسب‌وکارها وارد شوید.</p>
-              <Link href="/auth/welcome" className="mt-5 block w-full rounded-[14px] bg-[#84cc16] py-3.5 font-bold text-gray-900">
-                ورود / ثبت‌نام
-              </Link>
-            </div>
-            <MenuList guest />
-          </>
-        ) : (
-          <>
-            {/* Signed-in header — avatar right, email/phone, edit + logout */}
-            <div className="flex items-center gap-3 pb-5">
-              <Avatar />
-              <div className="min-w-0 flex-1 text-right">
-                <p dir="ltr" className="truncate font-bold">{line1}</p>
-                {line2 && <p dir="ltr" className="mt-0.5 text-sm text-gray-500">{line2}</p>}
+    <>
+      {/* ---------- Mobile (Flutter replica, unchanged) ---------- */}
+      <div className="lg:hidden">
+        <div className="-mx-4 -mt-4 bg-white px-4 pb-4 pt-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
+          <div className="mx-auto max-w-[430px] lg:max-w-[640px]">
+            {!profile ? (
+              <>
+                {/* Guest header — centred avatar + welcome + lime button */}
+                <div className="flex flex-col items-center pb-7 pt-2 text-center">
+                  <Avatar size={76} />
+                  <p className="mt-4 text-lg font-extrabold">به اتار خوش آمدید</p>
+                  <p className="mt-1.5 text-sm text-gray-500">برای مشاهده پروفایل و مدیریت کسب‌وکارها وارد شوید.</p>
+                  <Link href="/auth/welcome" className="mt-5 block w-full rounded-[14px] bg-[#84cc16] py-3.5 font-bold text-gray-900">
+                    ورود / ثبت‌نام
+                  </Link>
+                </div>
+                <MenuList guest />
+              </>
+            ) : (
+              <>
+                {/* Signed-in header — avatar right, email/phone, edit + logout */}
+                <div className="flex items-center gap-3 pb-5">
+                  <Avatar />
+                  <div className="min-w-0 flex-1 text-right">
+                    <p dir="ltr" className="truncate font-bold">{line1}</p>
+                    {line2 && <p dir="ltr" className="mt-0.5 text-sm text-gray-500">{line2}</p>}
+                  </div>
+                  <Link href="/profile/edit" aria-label="ویرایش پروفایل" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-gray-100">
+                    <Icon name="edit" className="h-5 w-5 text-gray-900 dark:text-gray-100" />
+                  </Link>
+                  <button onClick={() => setConfirmLogout(true)} aria-label="خروج" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-red-50">
+                    <Icon name="log-out" className="h-5 w-5 text-red-500" />
+                  </button>
+                </div>
+                <MenuList guest={false} />
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ---------- Desktop ---------- */}
+      <div className="hidden lg:block">
+        <div className="dwrap grid grid-cols-[300px_1fr] items-start gap-10 pb-20 pt-12">
+          <ProfileSidebar title="پروفایل کاربری"
+            items={profile ? profileSidebarItems(logout) : profileSidebarItems(logout).filter((i) => i.label !== "خروج")}
+            active="" />
+          <div className="dcard p-8">
+            {!profile ? (
+              <div className="flex flex-col items-center py-8 text-center">
+                <Avatar size={96} />
+                <p className="mt-5 text-xl font-extrabold">به اتار خوش آمدید</p>
+                <p className="mt-2 text-sm text-gray-500">برای مشاهده پروفایل و مدیریت کسب‌وکارها وارد شوید.</p>
+                <Link href="/auth/login" className="btn-purple-d mt-7 !px-14">ورود / ثبت‌نام</Link>
               </div>
-              <Link href="/profile/edit" aria-label="ویرایش پروفایل" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-gray-100">
-                <Icon name="edit" className="h-5 w-5 text-gray-900 dark:text-gray-100" />
-              </Link>
-              <button onClick={() => setConfirmLogout(true)} aria-label="خروج" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-red-50">
-                <Icon name="log-out" className="h-5 w-5 text-red-500" />
-              </button>
-            </div>
-            <MenuList guest={false} />
-          </>
-        )}
+            ) : (
+              <>
+                <div className="flex items-center gap-5">
+                  {profile.avatar
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={profile.avatar} alt="" className="h-24 w-24 rounded-full object-cover" />
+                    : <Avatar size={96} />}
+                  <div className="min-w-0">
+                    <p className="truncate text-[22px] font-extrabold">{displayName}</p>
+                    {profile.email && <p dir="ltr" className="mt-1.5 truncate text-right text-[14px] text-gray-500">{profile.email}</p>}
+                    {line2 && <p dir="ltr" className="mt-0.5 text-right text-[14px] text-gray-500">{line2}</p>}
+                  </div>
+                  <Link href="/profile/edit" className="btn-outline-d mr-auto shrink-0 !px-6 !py-2.5 font-bold text-[#7c3aed]">
+                    ویرایش پروفایل
+                  </Link>
+                </div>
+                <div className="mt-9 grid grid-cols-3 gap-4 border-t border-gray-100 pt-8 dark:border-[#2a2a32]">
+                  {SHORTCUTS.map((s) => (
+                    <Link key={s.title} href={s.href}
+                      className="flex items-center gap-3 rounded-2xl border border-[#e3e3e8] px-5 py-4 transition-colors hover:border-[#7c3aed] hover:text-[#7c3aed] dark:border-[#2a2a32]">
+                      <Icon name={s.icon} className="h-6 w-6 shrink-0" />
+                      <span className="text-[15px] font-bold">{s.title}</span>
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Logout dialog — Flutter: black exit icon, «خروج», question, grey
@@ -117,6 +187,6 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

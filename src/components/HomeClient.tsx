@@ -1,112 +1,268 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Business, Category, City, Province, SAVEH_UUID, apiClient, sortPopular } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { Business, Category, City, Province, SAVEH_UUID, MAMUNIYEH_UUID, apiClient, sortPopular } from "@/lib/api";
 import { Icon } from "./icons";
 import { BusinessCard, BusinessImage, SectionHead } from "./ui";
 import { LimeSpinner } from "./SubHeader";
+import { DSectionHead, HomeCard } from "./desktop";
+
+/**
+ * City centres for the desktop cards' distance. The API's city objects carry
+ * no coordinates (verified live 2026-12-12: uuid + name only), so the centres
+ * live here: Saveh is the known centre; Mamuniyeh is the approximate town
+ * centre.
+ */
+const CITY_CENTRES: Record<string, { lat: number; long: number }> = {
+  [SAVEH_UUID]: { lat: 35.0245, long: 50.3536 },
+  [MAMUNIYEH_UUID]: { lat: 35.3597, long: 50.5725 },
+};
+
+/**
+ * The shared list is fetched with includeCategories + lat/long for the
+ * desktop cards, but the mobile BusinessCard renders categories[0] and
+ * distance when present — the Flutter home shows neither the category name
+ * change nor a distance, so both fields are stripped for the mobile variant.
+ */
+function stripDesktopFields(list: Business[]): Business[] {
+  return list.map(({ distance, categories, ...rest }) => rest);
+}
 
 export default function HomeClient({ provinces, cities, topCategories, initialBusinesses, popularBusinesses }: {
   provinces: Province[]; cities: City[]; topCategories: Category[]; initialBusinesses: Business[]; popularBusinesses: Business[];
 }) {
+  const router = useRouter();
   const [city, setCity] = useState<City | null>(cities.find((c) => c.uuid === SAVEH_UUID) ?? cities[0] ?? null);
   const [businesses, setBusinesses] = useState<Business[]>(initialBusinesses);
   const [popular, setPopular] = useState<Business[]>(popularBusinesses);
   const [sheet, setSheet] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Desktop-only state: search box text + city dropdown.
+  const [q, setQ] = useState("");
+  const [cityMenu, setCityMenu] = useState(false);
 
   async function pickCity(c: City) {
-    setCity(c); setSheet(false); setLoading(true);
+    setCity(c); setSheet(false); setCityMenu(false); setLoading(true);
     try {
+      const params = new URLSearchParams({
+        "nearestCityUuid[eq]": c.uuid, perPage: "20", includeCategories: "1",
+      });
+      const centre = CITY_CENTRES[c.uuid];
+      if (centre) { params.set("lat", String(centre.lat)); params.set("long", String(centre.long)); }
       const r = await apiClient<{ data: Business[]; meta?: { total?: number } }>(
-        `/businesses?nearestCityUuid[eq]=${c.uuid}&perPage=20`);
+        `/businesses?${params.toString()}`);
       setBusinesses(r.data ?? []); setPopular(sortPopular(r.data ?? []));
     } catch { /* keep previous list */ }
     setLoading(false);
   }
 
+  function submitSearch(e: React.FormEvent) {
+    e.preventDefault();
+    router.push(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search");
+  }
+
+  const mobileBusinesses = stripDesktopFields(businesses);
+  const mobilePopular = stripDesktopFields(popular);
+  // Desktop sections: 5 cards each, sorted client-side (API order is fixed).
+  const nearbyDesktop = [...businesses]
+    .sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity)).slice(0, 5);
+  const popularDesktop = popular.slice(0, 5);
+  const newestDesktop = [...businesses]
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).slice(0, 5);
+
   return (
-    <div className="mx-auto max-w-[430px] lg:max-w-none">
-      {/* City pill — centred on the page (user request 2026-12-06). */}
-      <div className="mb-4 flex justify-center">
-        <button onClick={() => setSheet(true)} className="card flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-sm">
-          <Icon name="location" className="h-5 w-5 text-[#7c3aed]" />
-          {city?.name ?? "انتخاب شهر"}
-          <Icon name="chevron-down" className="h-4 w-4 text-gray-400" />
-        </button>
-      </div>
-
-      {/* Categories */}
-      <SectionHead title="دسته‌بندی‌ها" href="/categories" />
-      <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible lg:px-0">
-        {topCategories.map((c) => (
-          <Link key={c.uuid} href={`/category/${c.uuid}`} className="flex w-[76px] shrink-0 flex-col items-center gap-2 lg:w-auto">
-            <span className="flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-full bg-[#ede9fe] shadow-sm lg:h-16 lg:w-16">
-              {c.image ? <img src={c.image} alt={c.name} className="h-full w-full object-cover" /> : <Icon name="grid" className="h-7 w-7 text-[#7c3aed]" />}
-            </span>
-            <span className="text-center text-[11px] font-semibold leading-4">{c.name}</span>
-          </Link>
-        ))}
-      </div>
-
-      {/* While a city change refetches, the app shows its lime spinner
-          instead of the lists. */}
-      {loading ? (
-        <LimeSpinner />
-      ) : (
-        <>
-          {/* Nearby */}
-          <div className="mt-6">
-            <SectionHead title="کسب‌وکارهای نزدیک شما" href="/nearby" />
-            {businesses.length === 0 && (
-              <div className="card rounded-2xl p-6 text-center text-sm text-gray-500">نتیجه‌ای یافت نشد<br />عبارت دیگری را امتحان کنید</div>
-            )}
-            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
-              {businesses.map((b) => <BusinessCard key={b.uuid} b={b} />)}
-            </div>
+    <>
+      {/* ================= Mobile (Flutter replica — unchanged) ================= */}
+      <div className="lg:hidden">
+        <div className="mx-auto max-w-[430px] lg:max-w-none">
+          {/* City pill — centred on the page (user request 2026-12-06). */}
+          <div className="mb-4 flex justify-center">
+            <button onClick={() => setSheet(true)} className="card flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-sm">
+              <Icon name="location" className="h-5 w-5 text-[#7c3aed]" />
+              {city?.name ?? "انتخاب شهر"}
+              <Icon name="chevron-down" className="h-4 w-4 text-gray-400" />
+            </button>
           </div>
 
-          {/* Most popular — last section on the Flutter home, directly below nearby.
-              Flutter cards show ONLY image + name (no rating/comments/distance/category). */}
-          <div className="mt-6">
-            <SectionHead title="محبوب‌ترین کسب‌وکارها" href="/popular" />
-            {popular.length > 0 && (
-              <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
-                {popular.map((b) => (
-                  <Link key={b.uuid} href={`/business/${b.uuid}`} className="card block w-[240px] shrink-0 overflow-hidden rounded-2xl shadow-sm sm:w-auto">
-                    <BusinessImage b={b} className="h-32 w-full object-cover" />
-                    <p className="truncate p-3 text-[15px] font-bold">{b.title}</p>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      {/* City sheet */}
-      {sheet && (
-        <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setSheet(false)}>
-          <div className="sheet sheet-in w-full max-w-[430px] rounded-t-3xl bg-white p-5 pb-8" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold">انتخاب شهر</h3>
-              <button onClick={() => setSheet(false)} aria-label="بستن"><Icon name="close" className="h-6 w-6" /></button>
-            </div>
-            {provinces.map((p) => (
-              <div key={p.uuid}>
-                <p className="mb-2 text-sm font-bold text-gray-500">{p.name}</p>
-                <input className="field mb-3" placeholder="جستجو در فهرست" readOnly />
-                {cities.map((c) => (
-                  <button key={c.uuid} onClick={() => pickCity(c)} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-right hover:bg-gray-50">
-                    <span className="font-semibold">{c.name}</span>
-                    {city?.uuid === c.uuid && <Icon name="check" className="h-5 w-5 text-[#7c3aed]" />}
-                  </button>
-                ))}
-              </div>
+          {/* Categories */}
+          <SectionHead title="دسته‌بندی‌ها" href="/categories" />
+          <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible lg:px-0">
+            {topCategories.map((c) => (
+              <Link key={c.uuid} href={`/category/${c.uuid}`} className="flex w-[76px] shrink-0 flex-col items-center gap-2 lg:w-auto">
+                <span className="flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-full bg-[#ede9fe] shadow-sm lg:h-16 lg:w-16">
+                  {c.image ? <img src={c.image} alt={c.name} className="h-full w-full object-cover" /> : <Icon name="grid" className="h-7 w-7 text-[#7c3aed]" />}
+                </span>
+                <span className="text-center text-[11px] font-semibold leading-4">{c.name}</span>
+              </Link>
             ))}
           </div>
+
+          {/* While a city change refetches, the app shows its lime spinner
+              instead of the lists. */}
+          {loading ? (
+            <LimeSpinner />
+          ) : (
+            <>
+              {/* Nearby */}
+              <div className="mt-6">
+                <SectionHead title="کسب‌وکارهای نزدیک شما" href="/nearby" />
+                {mobileBusinesses.length === 0 && (
+                  <div className="card rounded-2xl p-6 text-center text-sm text-gray-500">نتیجه‌ای یافت نشد<br />عبارت دیگری را امتحان کنید</div>
+                )}
+                <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
+                  {mobileBusinesses.map((b) => <BusinessCard key={b.uuid} b={b} />)}
+                </div>
+              </div>
+
+              {/* Most popular — last section on the Flutter home, directly below nearby.
+                  Flutter cards show ONLY image + name (no rating/comments/distance/category). */}
+              <div className="mt-6">
+                <SectionHead title="محبوب‌ترین کسب‌وکارها" href="/popular" />
+                {mobilePopular.length > 0 && (
+                  <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
+                    {mobilePopular.map((b) => (
+                      <Link key={b.uuid} href={`/business/${b.uuid}`} className="card block w-[240px] shrink-0 overflow-hidden rounded-2xl shadow-sm sm:w-auto">
+                        <BusinessImage b={b} className="h-32 w-full object-cover" />
+                        <p className="truncate p-3 text-[15px] font-bold">{b.title}</p>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* City sheet */}
+          {sheet && (
+            <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setSheet(false)}>
+              <div className="sheet sheet-in w-full max-w-[430px] rounded-t-3xl bg-white p-5 pb-8" onClick={(e) => e.stopPropagation()}>
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="text-lg font-extrabold">انتخاب شهر</h3>
+                  <button onClick={() => setSheet(false)} aria-label="بستن"><Icon name="close" className="h-6 w-6" /></button>
+                </div>
+                {provinces.map((p) => (
+                  <div key={p.uuid}>
+                    <p className="mb-2 text-sm font-bold text-gray-500">{p.name}</p>
+                    <input className="field mb-3" placeholder="جستجو در فهرست" readOnly />
+                    {cities.map((c) => (
+                      <button key={c.uuid} onClick={() => pickCity(c)} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-right hover:bg-gray-50">
+                        <span className="font-semibold">{c.name}</span>
+                        {city?.uuid === c.uuid && <Icon name="check" className="h-5 w-5 text-[#7c3aed]" />}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+
+      {/* ================= Desktop (client design 01-home.png) ================= */}
+      <div className="hidden lg:block">
+        <div className="dwrap pb-4 pt-6">
+          {/* Search bar: search field right, city segment left. */}
+          {cityMenu && (
+            <button aria-hidden tabIndex={-1} onClick={() => setCityMenu(false)}
+              className="fixed inset-0 z-10 cursor-default" />
+          )}
+          <form onSubmit={submitSearch}
+            className="relative flex h-[60px] items-center rounded-[10px] border border-[#d9d9de] bg-white dark:border-[#3a3a42] dark:bg-[#1c1c22]">
+            <Icon name="search" className="mr-5 h-6 w-6 shrink-0 text-gray-500" />
+            <input value={q} onChange={(e) => setQ(e.target.value)}
+              placeholder="جستجو در کسب و کارها، خدمات و ...."
+              className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-gray-400" />
+            <div className="relative z-20 h-full shrink-0">
+              <button type="button" onClick={() => setCityMenu((v) => !v)}
+                className="flex h-full items-center gap-2.5 border-r border-[#d9d9de] px-6 text-[15px] font-semibold dark:border-[#3a3a42]">
+                <Icon name="location" className="h-6 w-6" />
+                {city?.name ?? "انتخاب شهر"}
+                <Icon name="chevron-down" className="h-5 w-5" />
+              </button>
+              {cityMenu && (
+                <div className="absolute left-0 top-[calc(100%+8px)] w-52 rounded-xl border border-[#e3e3e8] bg-white p-2 shadow-lg dark:border-[#2a2a32] dark:bg-[#1c1c22]">
+                  {cities.map((c) => (
+                    <button key={c.uuid} type="button" onClick={() => pickCity(c)}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-right text-[15px] font-semibold hover:bg-[#f5f3ff] dark:hover:bg-white/5">
+                      {c.name}
+                      {city?.uuid === c.uuid && <Icon name="check" className="h-5 w-5 text-[#7c3aed]" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </form>
+
+          {/* Hero banner */}
+          <section className="hero-bg mt-8 flex items-center overflow-hidden rounded-[20px] px-12 py-8">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/desktop/hero-illustration.png" alt=""
+              className="max-h-[330px] w-[44%] shrink-0 object-contain" />
+            <div className="flex-1 text-center">
+              <h1 className="text-[44px] font-extrabold leading-[1.35]">
+                بهترین کسب و کارها<br />
+                <span className="text-[#7c3aed]">در دستان شما</span>
+              </h1>
+              <p className="mt-5 text-[17px] text-gray-700 dark:text-gray-200">
+                به راحتی کسب و کار مورد نظر خود را پیدا کنید
+              </p>
+            </div>
+          </section>
+
+          {/* Categories: 8 real top categories + بیشتر */}
+          <div className="mt-12 grid grid-cols-9 gap-5">
+            {topCategories.slice(0, 8).map((c) => (
+              <Link key={c.uuid} href={`/category/${c.uuid}`} className="group text-center">
+                <span className="dcard flex aspect-square items-center justify-center p-4 transition-shadow group-hover:shadow-lg">
+                  {c.image
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={c.image} alt={c.name} className="max-h-full max-w-full object-contain" />
+                    : <Icon name="grid" className="h-10 w-10 text-[#7c3aed]" />}
+                </span>
+                <span className="mt-3 block truncate text-[14px] font-semibold">{c.name}</span>
+              </Link>
+            ))}
+            <Link href="/categories" className="group text-center">
+              <span className="dcard flex aspect-square items-center justify-center transition-shadow group-hover:shadow-lg">
+                <Icon name="grid" className="h-11 w-11 text-[#7c3aed]" />
+              </span>
+              <span className="mt-3 block text-[14px] font-semibold text-[#7c3aed]">بیشتر</span>
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="py-24"><LimeSpinner /></div>
+          ) : (
+            <>
+              <section className="mt-16">
+                <DSectionHead title="کسب و کارهای نزدیک شما" linkLabel="مشاهده روی نقشه" href="/nearby" />
+                {nearbyDesktop.length === 0 ? (
+                  <p className="dcard p-8 text-center text-gray-500">نتیجه‌ای یافت نشد</p>
+                ) : (
+                  <div className="grid grid-cols-5 gap-5">
+                    {nearbyDesktop.map((b) => <HomeCard key={b.uuid} b={b} />)}
+                  </div>
+                )}
+              </section>
+
+              <section className="mt-14">
+                <DSectionHead title="محبوب ترین کسب و کارها" linkLabel="مشاهده همه" href="/popular" />
+                <div className="grid grid-cols-5 gap-5">
+                  {popularDesktop.map((b) => <HomeCard key={b.uuid} b={b} />)}
+                </div>
+              </section>
+
+              <section className="mt-14">
+                <DSectionHead title="جدید ترین کسب و کارها" linkLabel="مشاهده همه" href="/newest" />
+                <div className="grid grid-cols-5 gap-5">
+                  {newestDesktop.map((b) => <HomeCard key={b.uuid} b={b} />)}
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+      </div>
+    </>
   );
 }

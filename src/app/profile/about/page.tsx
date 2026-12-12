@@ -1,4 +1,5 @@
 import { SubHeader, SubPage } from "@/components/SubHeader";
+import { StaticShell } from "@/components/desktop";
 
 export const metadata = { title: "درباره ما | اتار" };
 
@@ -14,8 +15,17 @@ const PARAS = [
   "ما این مسیر را آغاز راهی بزرگ‌تر می‌دانیم؛ مسیری برای توسعه خدمات دیجیتال، حمایت از کسب‌وکارهای محلی، بهبود ارتباطات شهری و حرکت به سوی شهری هوشمندتر، پویا‌تر و در دسترس‌تر.",
 ];
 
+// Desktop copy from the client design file (about.png).
+const DESKTOP_PARAS = [
+  "ما این پلتفرم را با هدف ساده‌تر کردن جستجو و پیدا کردن کسب‌وکارهای موردنیاز شما ایجاد کرده‌ایم. در اینجا می‌توانید کسب‌وکارهای مختلف را بر اساس دسته‌بندی، موقعیت مکانی و امتیاز کاربران پیدا کنید، اطلاعات آن‌ها را بررسی کنید و با اطمینان بیشتری انتخاب کنید.",
+  "تلاش ما این است که ارتباط میان کاربران و کسب‌وکارهای محلی را ساده‌تر و سریع‌تر کنیم و بستری فراهم کنیم تا کسب‌وکارها نیز بتوانند خدمات و فعالیت‌های خود را بهتر معرفی کنند.",
+  "هدف ما ایجاد یک تجربه ساده، قابل اعتماد و کاربردی برای پیدا کردن کسب‌وکارهای مناسب و حمایت از کسب‌وکارهای محلی است. از اینکه ما را برای پیدا کردن کسب‌وکار موردنظرتان انتخاب کرده‌اید، سپاسگزاریم.",
+];
+
 export default function AboutPage() {
   return (
+    <>
+    <div className="lg:hidden">
     <SubPage>
       <SubHeader title="درباره ما" />
       <div className="pb-10 pt-6">
@@ -26,5 +36,15 @@ export default function AboutPage() {
         </div>
       </div>
     </SubPage>
+    </div>
+    <div className="hidden lg:block">
+      <StaticShell title="درباره ما" illustration="/images/desktop/about.png">
+        <p className="mt-8 text-center text-[24px] font-semibold">بهترین کسب‌وکارها، نزدیک شما</p>
+        <div className="mx-auto mt-12 max-w-[1060px] space-y-2 text-center text-[21px] font-semibold leading-[2] dark:text-gray-100">
+          {DESKTOP_PARAS.map((p, i) => <p key={i}>{p}</p>)}
+        </div>
+      </StaticShell>
+    </div>
+    </>
   );
 }

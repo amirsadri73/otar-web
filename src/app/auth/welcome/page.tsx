@@ -12,6 +12,9 @@ export const metadata = { title: "خوش آمدید | اتار" };
 // می‌پذیرید.» with «قوانین و شرایط» purple + underlined.
 export default function WelcomePage() {
   return (
+    <>
+    {/* Mobile — Flutter replica, unchanged. */}
+    <div className="lg:hidden">
     <SubPage>
       <div className="flex min-h-dvh flex-col">
         {/* Back chevron at the top-LEFT (physical left — in this RTL row
@@ -32,5 +35,22 @@ export default function WelcomePage() {
         </p>
       </div>
     </SubPage>
+    </div>
+
+    {/* Desktop — same centred style as login/signup design. */}
+    <div className="hidden lg:block">
+      <div className="mx-auto flex w-full max-w-[540px] flex-col items-center px-6 pb-24 pt-20 text-center">
+        <h1 className="text-[30px] font-extrabold text-[#7c3aed]">خوش آمدید!</h1>
+        <p className="mt-4 text-[16px]">برای ادامه وارد شوید یا ثبت‌نام کنید</p>
+        <Link href="/auth/signup" className="btn-purple-d mt-12 block w-full text-center !py-4 text-base">ثبت‌نام</Link>
+        <Link href="/auth/login" className="btn-outline-d mt-4 block w-full text-center !py-[15px] text-base">ورود</Link>
+        <p className="mt-12 text-center text-[15px]">
+          با ورود یا ثبت‌نام،{" "}
+          <Link href="/profile/terms" className="font-semibold text-[#7c3aed] underline underline-offset-4">قوانین و شرایط</Link>{" "}
+          را می‌پذیرید.
+        </p>
+      </div>
+    </div>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { SubHeader, SubPage } from "@/components/SubHeader";
+import { StaticShell } from "@/components/desktop";
 
 export const metadata = { title: "سیاست حفظ حریم خصوصی | اتار" };
 
@@ -18,6 +19,8 @@ const SECTIONS: [string, string][] = [
 // with regular paragraphs. No cards, no purple headings.
 export default function PrivacyPage() {
   return (
+    <>
+    <div className="lg:hidden">
     <SubPage>
       <SubHeader title="سیاست حفظ حریم خصوصی" />
       <div className="space-y-5 pb-10 pt-6 text-[15px] leading-9 text-gray-700 dark:text-gray-300">
@@ -30,5 +33,20 @@ export default function PrivacyPage() {
         ))}
       </div>
     </SubPage>
+    </div>
+    <div className="hidden lg:block">
+      <StaticShell title="حریم خصوصی" illustration="/images/desktop/privacy.png">
+        <div className="mx-auto mt-14 max-w-3xl space-y-7 text-[16px] leading-8 text-gray-700 dark:text-gray-300">
+          <p>نحوه جمع‌آوری، استفاده، نگهداری و حفاظت از اطلاعات کاربران در سیاست حریم خصوصی اتار توضیح داده شده است. استفاده از اتار به معنی پذیرش قوانین مربوط به حریم خصوصی نیز خواهد بود.</p>
+          {SECTIONS.map(([t, b]) => (
+            <div key={t}>
+              <h2 className="text-[18px] font-extrabold text-gray-900 dark:text-gray-100">{t}</h2>
+              <p className="mt-1.5">{b}</p>
+            </div>
+          ))}
+        </div>
+      </StaticShell>
+    </div>
+    </>
   );
 }
