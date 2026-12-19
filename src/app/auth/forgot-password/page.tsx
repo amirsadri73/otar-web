@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { apiClient } from "@/lib/api";
-import { Banner, BtnSpinner } from "@/components/ui";
+import { BtnSpinner, TopToast } from "@/components/ui";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
 // Desktop (lg) field per client design: bold label above a .dfield input.
@@ -77,7 +77,7 @@ export default function ForgotPasswordPage() {
             {!sent
               ? <button className="btn-primary" onClick={send} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "ارسال کد بازیابی"}</button>
               : <button className="btn-primary" onClick={verify} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "تأیید"}</button>}
-            {err && <Banner>{err}</Banner>}
+            <TopToast message={err} onClose={() => setErr("")} />
             <Link href="/auth/login" className="block pt-3 text-center text-sm font-semibold text-[#7c3aed]">بازگشت به صفحه ورود</Link>
           </>
         )}
@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
             <button type="submit" className="btn-purple-d w-full !py-4 text-base disabled:cursor-not-allowed disabled:opacity-55" disabled={busy} aria-busy={busy}>
               {busy ? <BtnSpinner /> : sent ? "تأیید" : "ارسال کد بازیابی"}
             </button>
-            {err && <Banner>{err}</Banner>}
+            <TopToast message={err} onClose={() => setErr("")} />
             <Link href="/auth/login" className="block pt-4 text-center text-[15px] font-semibold text-[#7c3aed]">بازگشت به صفحه ورود</Link>
           </form>
         )}

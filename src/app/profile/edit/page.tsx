@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { apiClient } from "@/lib/api";
-import { Banner, BtnSpinner } from "@/components/ui";
+import { BtnSpinner, TopToast } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { Icon, IconName } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
@@ -90,12 +90,12 @@ export default function EditProfilePage() {
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append("username", form.username); fd.append("firstname", form.firstname); fd.append("lastname", form.lastname);
+      fd.append("username", form.username); fd.append("firstName", form.firstname); fd.append("lastName", form.lastname);
       fd.append("mobileNumber", form.mobileNumber); fd.append("nationalCode", form.nationalCode);
-      if (form.birthDate) fd.append("birthDate", form.birthDate);
+      if (form.birthDate) fd.append("birthday", form.birthDate);
       if (form.email) fd.append("email", form.email);
       if (form.bio) fd.append("bio", form.bio);
-      if (photo) fd.append("avatar", photo);
+      if (photo) fd.append("profile_picture", photo);
       await apiClient("/profile/update", { method: "POST", body: fd });
       await refreshProfile();
       setMsg("تغییرات با موفقیت ذخیره شد.");
@@ -136,8 +136,8 @@ export default function EditProfilePage() {
               <Toggle on={changePass} onChange={setChangePass} label="تغییر رمز عبور" />
             </div>
             {changePass && <p className="text-xs leading-6 text-gray-500">تغییر رمز عبور از بخش «فراموشی رمز عبور» در صفحه‌ی ورود انجام می‌شود.</p>}
-            {err && <Banner>{err}</Banner>}
-            {msg && <Banner tone="warn">{msg}</Banner>}
+            <TopToast message={err} onClose={() => setErr("")} />
+            <TopToast message={msg} onClose={() => setMsg("")} />
             <button className="btn-primary !mt-7" onClick={save} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "ذخیره تغییرات"}</button>
           </div>
         </SubPage>
@@ -168,8 +168,8 @@ export default function EditProfilePage() {
                 <Toggle on={changePass} onChange={setChangePass} label="تغییر رمز عبور" />
               </div>
               {changePass && <p className="text-xs leading-6 text-gray-500">تغییر رمز عبور از بخش «فراموشی رمز عبور» در صفحه‌ی ورود انجام می‌شود.</p>}
-              {err && <Banner>{err}</Banner>}
-              {msg && <Banner tone="warn">{msg}</Banner>}
+              <TopToast message={err} onClose={() => setErr("")} />
+              <TopToast message={msg} onClose={() => setMsg("")} />
               <button className="btn-purple-d w-full !py-4" onClick={save} disabled={busy} aria-busy={busy}>
                 {busy ? <BtnSpinner /> : "ذخیره تغییرات"}
               </button>

@@ -8,12 +8,14 @@ import { timeAgoFa } from "@/lib/format";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { ProfileSidebar, profileSidebarItems } from "@/components/desktop";
 
-// «نظرات من» (new page, linked from the desktop profile sidebar). The
-// inventory has GET /profile/comments (extracted from the Flutter bundle,
-// never live-tested signed-in) — item shape unknown, so parsing is
-// tolerant: content/body, createdAt, and the business as a nested object
-// or flat businessUuid/businessTitle fields. Desktop: profile sidebar
-// (نظرات من active) + bordered comment rows. Mobile: plain list.
+// «نظرات من» (new page, linked from the desktop profile sidebar).
+// Endpoint verified from the Flutter bundle's own parser (2026-12-12):
+// GET /profile/comments?page=N&perPage=15 → { data: [{ uuid, content,
+// createdAt, status, replies, user }], meta, links }. The app parser
+// reads no business field; a nested business/businessUuid is still
+// picked up if the API sends one. Delete: DELETE
+// /businesses/comments/{uuid} (same as the app). Desktop: profile
+// sidebar (نظرات من active) + bordered comment rows. Mobile: plain list.
 interface MyComment {
   uuid: string;
   content: string;
@@ -45,10 +47,31 @@ export default function MyCommentsPage() {
 
   useEffect(() => {
     if (!profile) return;
-    apiClient<unknown>("/profile/comments")
-      .then((r) => setItems(parseComments(r)))
-      .catch(() => setItems([]));
+    let cancelled = false;
+    (async () => {
+      try {
+        const all: MyComment[] = [];
+        let page = 1, lastPage = 1;
+        do {
+          const r = await apiClient<{ data: Record<string, unknown>[]; meta?: { lastPage?: number } }>(
+            `/profile/comments?page=${page}&perPage=15`);
+          all.push(...parseComments(r));
+          lastPage = r.meta?.lastPage ?? 1;
+          page++;
+        } while (page <= lastPage && page <= 20);
+        if (!cancelled) setItems(all);
+      } catch { if (!cancelled) setItems([]); }
+    })();
+    return () => { cancelled = true; };
   }, [profile]);
+
+  async function remove(uuid: string) {
+    const prev = items ?? [];
+    setItems(prev.filter((c) => c.uuid !== uuid));
+    try {
+      await apiClient(`/businesses/comments/${uuid}`, { method: "DELETE" });
+    } catch { setItems(prev); }
+  }
 
   const guest = (
     <p className="py-14 text-center text-sm text-gray-500 lg:text-[15px]">
@@ -85,7 +108,12 @@ export default function MyCommentsPage() {
                       : <p className="font-bold">{c.businessTitle}</p>
                   )}
                   <p className="mt-1 text-sm leading-7 text-gray-600 dark:text-gray-400">{c.content}</p>
-                  <p className="mt-1.5 text-xs text-gray-400">{timeAgoFa(c.createdAt)}</p>
+                  <div className="mt-1.5 flex items-center justify-between">
+                    <p className="text-xs text-gray-400">{timeAgoFa(c.createdAt)}</p>
+                    <button onClick={() => remove(c.uuid)} aria-label="حذف نظر" className="text-gray-400">
+                      <Icon name="trash" className="h-5 w-5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -113,7 +141,13 @@ export default function MyCommentsPage() {
                           ? <Link href={`/business/${c.businessUuid}`} className="font-extrabold hover:text-[#7c3aed]">{c.businessTitle}</Link>
                           : <p className="font-extrabold">{c.businessTitle}</p>)
                         : <span />}
-                      <p className="shrink-0 text-[13px] text-gray-500">{timeAgoFa(c.createdAt)}</p>
+                      <span className="flex shrink-0 items-center gap-3">
+                        <p className="text-[13px] text-gray-500">{timeAgoFa(c.createdAt)}</p>
+                        <button onClick={() => remove(c.uuid)} aria-label="حذف نظر"
+                          className="text-gray-400 transition-colors hover:text-red-500">
+                          <Icon name="trash" className="h-5 w-5" />
+                        </button>
+                      </span>
                     </div>
                     <p className="mt-2 text-[15px] leading-8 text-gray-700 dark:text-gray-300">{c.content}</p>
                   </div>

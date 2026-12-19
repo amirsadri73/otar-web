@@ -9,13 +9,13 @@ import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { HomeCard } from "@/components/desktop";
 
 // Desktop design favorites.png: «علاقه مندی ها» title, 5-col HomeCards
-// with a trash button that removes the favorite. Data: the inventory has
-// GET /profile/favorites (extracted from the Flutter bundle, never
-// live-tested signed-in) — its item shape is unknown, so parsing is
-// tolerant (business object directly, or nested under `business`); if it
-// yields nothing usable we fall back to the authenticated businesses list
-// filtered by isSaved. Removal: DELETE /profile/businesses/{uuid}/favorite
-// (optimistic, restored on error). Guests get a login prompt.
+// with a trash button that removes the favorite. Endpoint verified from
+// the Flutter bundle's own parser (2026-12-12): GET /profile/favorites
+// ?page=N → { data: [{ business: {...} }], meta: {currentPage,lastPage,
+// perPage,total}, links }. All pages are loaded. On error only, falls
+// back to the authenticated businesses list filtered by isSaved.
+// Removal: DELETE /profile/businesses/{uuid}/favorite (optimistic,
+// restored on error). Guests get a login prompt.
 // Mobile: simple list in the app style (new route, no Flutter screen
 // captured for it).
 type FavItem = Business & { business?: Business };
@@ -37,10 +37,15 @@ export default function FavoritesPage() {
     let cancelled = false;
     (async () => {
       try {
-        const r = await apiClient<unknown>("/profile/favorites");
-        const favs = parseFavorites(r);
-        if (favs.length) { if (!cancelled) setItems(favs); return; }
-        throw new Error("empty");
+        const all: Business[] = [];
+        let page = 1, lastPage = 1;
+        do {
+          const r = await apiClient<{ data: FavItem[]; meta?: { lastPage?: number } }>(`/profile/favorites?page=${page}`);
+          all.push(...parseFavorites(r));
+          lastPage = r.meta?.lastPage ?? 1;
+          page++;
+        } while (page <= lastPage && page <= 20);
+        if (!cancelled) setItems(all);
       } catch {
         try {
           const r = await apiClient<{ data: Business[] }>("/businesses?perPage=100");

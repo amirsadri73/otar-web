@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiClient, Business, Category, getCategoriesTree, reverseGeocode } from "@/lib/api";
 import { toFaDigits } from "@/lib/format";
 import { Icon } from "@/components/icons";
+import { TopToast } from "@/components/ui";
 import { FullMapPicker } from "@/components/MapPicker";
 
 export interface Loc { lat: number; lng: number; address: string | null }
@@ -226,13 +227,7 @@ export function useSearchFilters(initialCategory: string, onSubmit: (v: SearchFi
 
   const form = (
     <div className="space-y-5">
-      {banner && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-800">
-          <Icon name="warning" className="mt-0.5 h-4 w-4 shrink-0" />
-          <span className="flex-1">{banner}</span>
-          <button onClick={() => setBanner("")} aria-label="بستن"><Icon name="close" className="h-4 w-4" /></button>
-        </div>
-      )}
+      <TopToast message={banner} onClose={() => setBanner("")} />
       <div className="relative">
         <input className="field !pl-4 !pr-11" placeholder="جستجو..." value={q} onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submitRef.current(values)} />

@@ -18,7 +18,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!readTokens()) { setProfile(null); setLoading(false); return; }
     try {
       const r = await apiClient<{ data: ProfileData }>("/profile");
-      setProfile(r.data ?? (r as unknown as ProfileData));
+      const d = (r.data ?? (r as unknown as ProfileData)) as ProfileData;
+      // API field names (verified from the Flutter bundle parsers
+      // 2026-12-12): profilePicturePath, firstName/lastName, birthday.
+      if (d) {
+        d.avatar = (d.profilePicturePath as string) ?? d.avatar ?? null;
+        d.firstname = d.firstname ?? d.firstName;
+        d.lastname = d.lastname ?? d.lastName;
+        d.birthDate = d.birthDate ?? (d.birthday as string) ?? null;
+      }
+      setProfile(d);
     } catch { setProfile(null); }
     setLoading(false);
   }, []);

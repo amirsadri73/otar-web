@@ -4,7 +4,7 @@ import Link from "next/link";
 import { apiClient, Category, getCategoriesTree } from "@/lib/api";
 import { bitmaskFromDays, toFaDigits, WEEKDAYS_FA } from "@/lib/format";
 import { Icon } from "@/components/icons";
-import { Banner } from "@/components/ui";
+import { Banner, TopToast } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { FullMapPicker, MiniMap } from "@/components/MapPicker";
 import { LimeSpinner } from "@/components/SubHeader";
@@ -183,7 +183,7 @@ export default function RegisterBusinessPage() {
                 ))}
               </div>
             </div>
-            {banner && <div className="mb-5"><Banner>{banner}</Banner></div>}
+            <TopToast message={banner} onClose={() => setBanner("")} />
 
             {step === 1 && (
               <div className="space-y-5">
@@ -332,7 +332,7 @@ export default function RegisterBusinessPage() {
           <span key={n} className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-extrabold ${step === n ? "bg-[#7c3aed] text-white" : "bg-[#ececf1] text-gray-500"}`}>{toFaDigits(n)}</span>
         ))}
       </div>
-      {banner && <div className="mb-4"><Banner>{banner}</Banner></div>}
+      <TopToast message={banner} onClose={() => setBanner("")} />
 
       {step === 1 && (
         <div className="card space-y-4 rounded-2xl p-4 shadow-sm">

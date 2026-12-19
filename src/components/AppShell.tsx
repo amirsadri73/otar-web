@@ -45,22 +45,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           In RTL flex the first child is on the right, so theme comes first in the DOM. */}
       {!bare && (
       <header className="sticky top-0 z-40 border-b border-gray-200 bg-white lg:hidden dark:border-[#2a2a32] dark:bg-[#1c1c22]">
-        <div className="mx-auto flex max-w-[430px] items-center justify-between px-4 py-3 lg:max-w-none lg:px-6">
+        <div className="mx-auto flex h-14 max-w-[410px] items-center justify-between px-3">
           <button onClick={toggleTheme} aria-label="تغییر پوسته" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
             <Icon name={dark ? "moon" : "sun"} className="h-6 w-6" />
           </button>
           <Link href="/" className="flex items-center gap-2">
-            <Logo size={38} />
-            <span className="text-[15px] font-bold">معرفی کسب و کار</span>
+            <Logo size={30} />
+            <span className="text-[17px] font-bold">معرفی کسب و کار</span>
           </Link>
           <Link href="/notifications" aria-label="اعلان‌ها" className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
-            <Icon name="bell" className="h-6 w-6" />
+            <Icon name="bell" className="h-5 w-5" />
           </Link>
         </div>
       </header>
       )}
 
-      <main className={bare ? "flex-1 px-4 lg:px-0" : "flex-1 px-4 pb-28 pt-4 lg:px-0 lg:pb-0 lg:pt-0"}>
+      <main className={bare ? "flex-1 px-4 lg:px-0" : "flex-1 px-3 pb-24 pt-4 lg:px-0 lg:pb-0 lg:pt-0"}>
         {/* Keyed on the route so switching tabs fades the new page in. */}
         <div key={pathname} className={bare ? undefined : "page-enter"}>{children}</div>
       </main>
@@ -69,17 +69,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {!bare && (
         <nav className="fixed inset-x-0 bottom-0 z-40 overflow-hidden rounded-t-3xl bg-white lg:hidden dark:bg-[#1c1c22]">
-          <div className="relative mx-auto grid max-w-[430px] grid-cols-3 lg:max-w-none">
+          <div className="relative mx-auto grid h-[61px] max-w-[410px] grid-cols-3">
             {/* One lime bar that SLIDES along the top edge to the active tab.
                 The document is RTL, so the first tab sits at the RIGHT: the
                 bar starts at the left edge and translateX walks it back. */}
             <span aria-hidden
-              className="pointer-events-none absolute left-0 top-0 h-1 w-1/3 bg-[#84cc16] transition-transform duration-300 ease-out motion-reduce:transition-none"
+              className="pointer-events-none absolute left-0 top-0 h-[3px] w-1/3 bg-[#84cc16] transition-transform duration-300 ease-out motion-reduce:transition-none"
               style={{ transform: `translateX(${(NAV.length - 1 - Math.max(activeIndex, 0)) * 100}%)` }} />
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} aria-label={n.label}
-                className="group relative flex items-center justify-center py-4 transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/5">
-                <Icon name={n.icon} className="h-6 w-6 text-gray-700 transition-transform duration-200 group-hover:scale-110 dark:text-gray-300" />
+                className="group relative flex items-center justify-center transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/5">
+                <Icon name={n.icon} className="h-[18px] w-[18px] text-gray-700 transition-transform duration-200 group-hover:scale-110 dark:text-gray-300" />
               </Link>
             ))}
           </div>

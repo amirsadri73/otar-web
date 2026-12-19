@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient, saveTokens } from "@/lib/api";
-import { Banner, BtnSpinner } from "@/components/ui";
+import { BtnSpinner, TopToast } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
@@ -109,7 +109,7 @@ export default function LoginPage() {
               <span className="text-sm font-medium">مرا به خاطر بسپار</span>
             </label>
             <button className="btn-primary !mt-6" onClick={loginPassword} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "ورود"}</button>
-            {err && <Banner>{err}</Banner>}
+            <TopToast message={err} onClose={() => setErr("")} />
             <Link href="/auth/forgot-password" className="block pt-3 text-center text-sm font-semibold text-[#7c3aed]">رمز عبور را فراموش کرده‌اید؟</Link>
           </>
         ) : (
@@ -120,7 +120,7 @@ export default function LoginPage() {
               ? <button className="btn-primary" onClick={sendCode} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "دریافت کد تأیید"}</button>
               : <><button className="btn-primary" onClick={verifyCode} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "تأیید"}</button>
                 <button className="w-full text-sm font-semibold text-[#7c3aed]" onClick={sendCode}>ارسال مجدد کد</button></>}
-            {err && <Banner>{err}</Banner>}
+            <TopToast message={err} onClose={() => setErr("")} />
           </>
         )}
         <p className="!mt-8 text-center text-sm">
@@ -154,7 +154,7 @@ export default function LoginPage() {
             <button type="submit" className="btn-purple-d w-full !py-4 text-base disabled:cursor-not-allowed disabled:opacity-55" disabled={busy} aria-busy={busy}>
               {busy ? <BtnSpinner /> : "ورود"}
             </button>
-            {err && <Banner>{err}</Banner>}
+            <TopToast message={err} onClose={() => setErr("")} />
             <Link href="/auth/forgot-password" className="block pt-4 text-center text-[15px] font-semibold text-[#7c3aed]">فراموشی رمز عبور؟</Link>
           </form>
         ) : (
@@ -171,7 +171,7 @@ export default function LoginPage() {
             {sent && (
               <button type="button" className="block w-full text-center text-[15px] font-semibold text-[#7c3aed]" onClick={sendCode}>ارسال مجدد کد</button>
             )}
-            {err && <Banner>{err}</Banner>}
+            <TopToast message={err} onClose={() => setErr("")} />
           </form>
         )}
 

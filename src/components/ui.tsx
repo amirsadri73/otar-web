@@ -53,8 +53,25 @@ export function BusinessCard({ b }: { b: Business }) {
 export function SectionHead({ title, href }: { title: string; href?: string }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-lg font-extrabold">{title}</h2>
-      {href && <Link href={href} className="text-sm font-semibold text-[#7c3aed]">مشاهده همه</Link>}
+      <h2 className="text-base font-bold">{title}</h2>
+      {href && <Link href={href} className="text-xs text-gray-600 dark:text-gray-400">مشاهده همه</Link>}
+    </div>
+  );
+}
+
+/** Transient message (error/notice): dismissible toast pinned to the TOP
+ *  of the page with a close (×) button — user request 2026-12-19, first
+ *  applied on the business-detail page, now used app-wide so no error
+ *  renders inline in the content. Same amber styling as that first toast. */
+export function TopToast({ message, onClose }: { message: string; onClose: () => void }) {
+  if (!message) return null;
+  return (
+    <div className="fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-[410px] items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 shadow-lg lg:max-w-[560px] dark:border-amber-800 dark:bg-[#2a2110] dark:text-amber-200" role="alert">
+      <span className="flex-1">{message}</span>
+      <button onClick={onClose} aria-label="بستن پیام"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-amber-100 dark:hover:bg-white/10">
+        <Icon name="close" className="h-4 w-4" />
+      </button>
     </div>
   );
 }

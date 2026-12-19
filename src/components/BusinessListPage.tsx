@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { apiClient, Business } from "@/lib/api";
 import { toFaDigits } from "@/lib/format";
 import { Icon } from "@/components/icons";
-import { Banner, BusinessImage } from "@/components/ui";
+import { BusinessImage, TopToast } from "@/components/ui";
 import { ListSort, SearchFilterValues, formatDistance, runBusinessSearch, useSearchFilters } from "@/components/SearchFilters";
 import { LimeSpinner } from "@/components/SubHeader";
 import { ListCard, Pagination } from "@/components/desktop";
@@ -148,7 +148,7 @@ export default function BusinessListPage({
             </button>
           </div>
 
-          {error && <div className="mt-4"><Banner>{error}</Banner></div>}
+          <TopToast message={error} onClose={() => setError("")} />
           {loading && <LimeSpinner />}
 
           {!loading && list.length === 0 ? (
@@ -285,7 +285,7 @@ export default function BusinessListPage({
             </div>
           </div>
 
-          {error && <div className="mt-6"><Banner>{error}</Banner></div>}
+          <TopToast message={error} onClose={() => setError("")} />
           {loading && <LimeSpinner />}
 
           {!loading && dList.length === 0 ? (

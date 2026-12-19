@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { apiClient, Business, CommentItem } from "@/lib/api";
 import { daysLabel, mapsLink, shortTime, timeAgoFa, toFaDigits } from "@/lib/format";
 import { Icon, IconName } from "./icons";
-import { Banner, BusinessImage } from "./ui";
+import { BusinessImage, TopToast } from "./ui";
 import { useAuth } from "./providers";
 
 const TABS = ["info", "reviews", "gallery"] as const;
@@ -23,6 +23,12 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   const [comments, setComments] = useState(initialComments);
   const [total] = useState(totalComments);
   const [commentText, setCommentText] = useState("");
+  // Comment replies (employer request 2026-12-19): the API supports
+  // parent_uuid on POST /businesses/{uuid}/comments/store and returns
+  // nested replies[]; the Flutter app has no reply UI yet.
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
   // The app's rating page opens with all 5 stars already filled — or,
   // when the user has rated before, with THEIR rating (verified live
   // 2026-12-07: after submitting 4, reopening showed 4 pre-filled).
@@ -42,6 +48,7 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   const [dtab, setDtab] = useState<"about" | "services" | "extra" | "reviews">("about");
   const [selPic, setSelPic] = useState(0);
   const [lightbox, setLightbox] = useState(false);
+  const [touchX, setTouchX] = useState<number | null>(null);
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
@@ -136,10 +143,68 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     } catch { setMsg("ذخیرهٔ نظر انجام نشد."); }
     setBusy(false);
   }
+  // Only the business owner may reply (server-enforced, verified
+  // 2026-12-19) — the «پاسخ» buttons render only for the owner.
+  const isOwner = !!profile?.uuid && profile.uuid === b.userUuid;
+  function openReply(uuid: string) {
+    if (!profile) { router.push("/auth/login"); return; }
+    setMsg(""); setReplyText(""); setReplyTo(replyTo === uuid ? null : uuid);
+  }
+  async function submitReply(parentUuid: string) {
+    if (!replyText.trim()) return;
+    setReplyBusy(true);
+    try {
+      await apiClient(`/businesses/${b.uuid}/comments/store`, {
+        method: "POST",
+        body: JSON.stringify({ content: replyText.trim(), parent_uuid: parentUuid }),
+      });
+      try {
+        const r = await apiClient<{ data: CommentItem[] }>(`/businesses/${b.uuid}/comments?page=1&perPage=10`);
+        if (r.data) setComments(r.data);
+      } catch { /* keep current list */ }
+      setReplyText(""); setReplyTo(null);
+    } catch (e) {
+      let m = "ثبت پاسخ انجام نشد.";
+      try { const j = JSON.parse((e as Error).message); if (j.message) m = j.message; } catch { /* keep default */ }
+      setMsg(m);
+    }
+    setReplyBusy(false);
+  }
+  const commenterName = (c: CommentItem) =>
+    typeof c.user === "string" ? c.user : c.user?.firstname ?? c.user?.username ?? "کاربر";
+  // Inline reply form (shared by mobile/desktop rows).
+  const replyForm = (parentUuid: string, desktop: boolean) => (
+    <div className={desktop ? "mt-4 pr-[72px]" : "mt-3"}>
+      <textarea
+        className={desktop ? "dfield !h-auto resize-none" : "field resize-none"}
+        rows={3} autoFocus placeholder="پاسخ خود را بنویسید..."
+        value={replyText} onChange={(e) => setReplyText(e.target.value)} />
+      <div className="mt-2.5 flex gap-2.5">
+        <button onClick={() => submitReply(parentUuid)} disabled={replyBusy || !replyText.trim()}
+          className={desktop
+            ? "btn-purple-d flex items-center justify-center !px-6 !py-2.5 text-sm"
+            : "flex h-10 items-center justify-center rounded-xl bg-[#7c3aed] px-6 text-sm font-bold text-white disabled:opacity-50"}>
+          {replyBusy
+            ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            : "ثبت پاسخ"}
+        </button>
+        <button onClick={() => { setReplyTo(null); setReplyText(""); }}
+          className={desktop
+            ? "btn-outline-d !px-6 !py-2.5 text-sm"
+            : "flex h-10 items-center justify-center rounded-xl border border-gray-300 px-6 text-sm font-bold dark:border-[#3a3a42]"}>
+          لغو
+        </button>
+      </div>
+    </div>
+  );
   const share = async () => {
     const url = `${window.location.origin}/business/${b.uuid}`;
     try { await navigator.clipboard.writeText(url); setMsg("کپی شد"); } catch { setMsg(url); }
   };
+
+  // Errors show as a dismissible toast pinned to the TOP of the page
+  // (user request 2026-12-19), not inline in the content.
+  const toast = <TopToast message={msg} onClose={() => setMsg("")} />;
 
   // «امتیازدهی» page (in-app capture 2026-12-06): centred title, plain
   // back chevron, hairline; small «امتیاز» label at the top-right, a row
@@ -148,9 +213,10 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   if (view === "rate") {
     return (
       <>
+      {toast}
       <div className="lg:hidden">
       <div className="-mx-4 min-h-dvh bg-white px-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
-        <div className="mx-auto max-w-[430px] lg:max-w-[720px]">
+        <div className="mx-auto max-w-[410px]">
           <ViewHeader title="امتیازدهی" onBack={() => { setMsg(""); setView("detail"); }} />
           <p className="mt-5 text-sm font-bold">امتیاز</p>
           {/* The app's stars fill LEFT-TO-RIGHT (verified live 2026-12-07:
@@ -163,7 +229,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
               </button>
             ))}
           </div>
-          {msg && <div className="mt-5"><Banner tone="warn">{msg}</Banner></div>}
           <button className="btn-primary mt-7 flex items-center justify-center" onClick={submitRating} disabled={busy}>
             {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : "ثبت امتیاز"}
           </button>
@@ -190,7 +255,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
                   </button>
                 ))}
               </div>
-              {msg && <div className="mt-6"><Banner tone="warn">{msg}</Banner></div>}
               <button className="btn-purple-d mt-8 flex w-full items-center justify-center !py-4" onClick={submitRating} disabled={busy}>
                 {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : "ثبت امتیاز"}
               </button>
@@ -208,6 +272,7 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   if (view === "comment") {
     return (
       <>
+      {toast}
       <div className="lg:hidden">
       <div className="-mx-4 min-h-dvh bg-white px-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
         <div className="mx-auto max-w-[430px] lg:max-w-[720px]">
@@ -216,7 +281,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
             className="mt-5 h-[140px] w-full resize-none rounded-xl border border-gray-300 p-3.5 text-[15px] outline-none placeholder:text-gray-400 focus:border-[#7c3aed] dark:border-[#3a3a42] dark:bg-[#16161a]"
             placeholder="نظر خود را بنویسید..." value={commentText}
             onChange={(e) => setCommentText(e.target.value)} />
-          {msg && <div className="mt-4"><Banner tone="warn">{msg}</Banner></div>}
           <button className="btn-primary mt-4 flex items-center justify-center" onClick={submitComment} disabled={busy || !commentText.trim()}>
             {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : "ذخیرهٔ نظر"}
           </button>
@@ -238,7 +302,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
               <textarea id="desktop-comment" className="dfield h-[180px] resize-none"
                 placeholder="نظر خود را بنویسید..." value={commentText}
                 onChange={(e) => setCommentText(e.target.value)} />
-              {msg && <div className="mt-5"><Banner tone="warn">{msg}</Banner></div>}
               <button className="btn-purple-d mt-6 flex w-full items-center justify-center !py-4" onClick={submitComment} disabled={busy || !commentText.trim()}>
                 {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : "ذخیرهٔ نظر"}
               </button>
@@ -252,31 +315,33 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
 
   return (
     <>
+    {toast}
     <div className="lg:hidden">
     <div className="mx-auto max-w-[430px] lg:max-w-[720px]">
       {/* Hero — full-bleed like the Flutter app (the page is a pushed
           screen: no app bar / tab bar, see AppShell `bare`). White-circle
           back chevron at the TOP-LEFT, heart at the TOP-RIGHT. */}
-      <div className="relative -mx-4 overflow-hidden lg:-mx-6">
-        {hero ? <img src={hero} alt={b.title} className="h-[360px] w-full object-cover" /> : <BusinessImage b={b} className="h-[360px] w-full" />}
-        <button onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} aria-label="بازگشت" className="group absolute left-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow transition-[background-color,box-shadow] duration-200 hover:bg-white hover:shadow-md"><Icon name="chevron-left" className="h-6 w-6 transition-transform duration-200 group-hover:scale-110" /></button>
-        <button onClick={toggleFav} aria-label="افزودن به علاقه‌مندی‌ها" className="group absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow transition-[background-color,box-shadow] duration-200 hover:bg-white hover:shadow-md">
-          <Icon name="heart" filled={fav} className={`h-6 w-6 transition-transform duration-200 group-hover:scale-110 ${fav ? "text-[#7c3aed]" : "text-gray-800"}`} />
+      <div className="relative -mx-4 overflow-hidden">
+        {hero ? <img src={hero} alt={b.title} className="h-[259px] w-full object-cover" /> : <BusinessImage b={b} className="h-[259px] w-full" />}
+        <button onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} aria-label="بازگشت" className="group absolute left-[15px] top-2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 transition-colors duration-200 hover:bg-white"><Icon name="chevron-left" className="h-[18px] w-[18px] text-[#2b2b2b] transition-transform duration-200 group-hover:scale-110" /></button>
+        <button onClick={toggleFav} aria-label="افزودن به علاقه‌مندی‌ها" className="group absolute right-4 top-2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 transition-colors duration-200 hover:bg-white">
+          <Icon name="heart" filled={fav} className={`h-5 w-5 transition-transform duration-200 group-hover:scale-110 ${fav ? "text-[#7c3aed]" : "text-[#2b2b2b]"}`} />
         </button>
       </div>
 
-      <div className="mt-4">
-        <h1 className="text-right text-2xl font-extrabold">{b.title}</h1>
+      <div className="px-1">
+      <div className="mt-[18px]">
+        <h1 className="text-right text-xl font-bold text-[#2b2b2b] dark:text-gray-100">{b.title}</h1>
         {avg != null ? (
           // Flutter (user screenshot 2026-12-06): LIME filled star first,
           // then the rating in LATIN digits, then «(N) نظر» in grey. The
           // value is the authenticated average (see loadAverage) — the
           // public API's averageRating is always null, so it is never
           // read from the business object and never defaulted.
-          <p className="mt-2 flex items-center gap-1.5">
-            <Icon name="star" filled className="h-5 w-5 text-[#84cc16]" />
-            <span className="text-[15px] font-extrabold">{avg.toFixed(1)}</span>
-            <span className="text-sm text-gray-500">({total}) نظر</span>
+          <p className="mt-3 flex items-center gap-[7px]">
+            <Icon name="star" filled className="h-[15px] w-[15px] text-[#b8e740]" />
+            <span className="text-sm font-bold text-[#2b2b2b] dark:text-gray-100">{avg.toFixed(1)}</span>
+            <span className="text-[13px] text-[#6b6b6b]">({total} نظر)</span>
           </p>
         ) : (
           <p className="mt-1.5 flex items-center gap-2 text-sm text-gray-500">
@@ -286,42 +351,41 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
             </span>
           </p>
         )}
-        {b.categories?.[0] && <p className="mt-2 text-[15px] text-gray-600">{b.categories[0].name}</p>}
+        {b.categories?.[0] && <p className="mt-2.5 text-sm text-[#6b6b6b]">{b.categories[0].name}</p>}
       </div>
 
       {/* Actions — plain, icon above label, no button background. With a
           phone number there are THREE (تماس rightmost); without one, the
           two from the earlier capture. Each one tints its background and
           grows its icon on hover. */}
-      <div className={`mt-6 grid ${b.mobileNumber || b.landlineNumber ? "grid-cols-3" : "grid-cols-2"}`}>
+      <div className="mt-10 flex items-start justify-between px-10">
         {(b.mobileNumber || b.landlineNumber) && (
-          <a href={`tel:${b.mobileNumber ?? b.landlineNumber}`} className="group flex flex-col items-center gap-2 rounded-xl py-2 text-[15px] font-bold transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/10">
-            <Icon name="phone-call" className="h-7 w-7 transition-transform duration-200 group-hover:scale-110" />
+          <a href={`tel:${b.mobileNumber ?? b.landlineNumber}`} className="group flex flex-col items-center gap-3 text-[13px] font-medium text-[#2b2b2b] dark:text-gray-100">
+            <Icon name="phone-call" className="h-6 w-6 transition-transform duration-200 group-hover:scale-110" />
             تماس
           </a>
         )}
-        <a href={mapsLink(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className="group flex flex-col items-center gap-2 rounded-xl py-2 text-[15px] font-bold transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/10">
-          <Icon name="location" className="h-7 w-7 transition-transform duration-200 group-hover:scale-110" />
+        <a href={mapsLink(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className="group flex flex-col items-center gap-3 text-[13px] font-medium text-[#2b2b2b] dark:text-gray-100">
+          <Icon name="location" className="h-6 w-6 transition-transform duration-200 group-hover:scale-110" />
           مسیریابی
         </a>
-        <button onClick={share} className="group flex flex-col items-center gap-2 rounded-xl py-2 text-[15px] font-bold transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-white/10">
-          <Icon name="share" className="h-7 w-7 transition-transform duration-200 group-hover:scale-110" />
+        <button onClick={share} className="group flex flex-col items-center gap-3 text-[13px] font-medium text-[#2b2b2b] dark:text-gray-100">
+          <Icon name="share" className="h-6 w-6 transition-transform duration-200 group-hover:scale-110" />
           اشتراک‌گذاری
         </button>
       </div>
-      {msg && <div className="mt-3"><Banner tone="warn">{msg}</Banner></div>}
 
       {/* Tabs — in the Flutter app اطلاعات is on the LEFT, نظرات centre,
           گالری on the RIGHT, so this row is laid out LTR. The active tab's
           text stays BLACK (bold); only its underline is purple, and one
           shared bar SLIDES along the row (LTR: index 0 sits at the left). */}
-      <div dir="ltr" className="relative mt-7 flex border-b border-[#ececf1]">
+      <div dir="ltr" className="relative mt-8 flex h-[50px] border-y border-[#e3e3e3] dark:border-[#2a2a32]">
         <span aria-hidden
-          className="pointer-events-none absolute bottom-[-1px] left-0 h-[3px] w-1/3 rounded-full bg-[#7c3aed] transition-transform duration-300 ease-out motion-reduce:transition-none"
+          className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-1/3 bg-[#7c3aed] transition-transform duration-300 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(${TABS.indexOf(tab) * 100}%)` }} />
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 pb-2.5 text-[15px] transition-colors duration-200 hover:text-gray-700 dark:hover:text-gray-200 ${tab === t ? "font-extrabold text-gray-900 dark:text-gray-100" : "font-medium text-gray-400"}`}>
+            className={`flex-1 text-sm transition-colors duration-200 ${tab === t ? "font-bold text-[#2b2b2b] dark:text-gray-100" : "text-[#6b6b6b]"}`}>
             {t === "info" ? "اطلاعات" : t === "reviews" ? "نظرات" : "گالری"}
           </button>
         ))}
@@ -333,10 +397,10 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       {tab === "info" && (
         // Flutter card order (user screenshot 2026-12-06): بیوگرافی,
         // اطلاعات تماس, آدرس, ساعات کاری, دسته‌بندی‌ها.
-        <div className="mt-4 space-y-3 pb-4">
+        <div className="mt-3.5 space-y-3 pb-4">
           {b.bio && (
             <InfoCard title="بیوگرافی" icon="info">
-              <p className="text-[15px] leading-7 text-gray-600 dark:text-gray-300">{b.bio}</p>
+              <p className="text-sm leading-[22px] text-[#6b6b6b] dark:text-gray-300">{b.bio}</p>
             </InfoCard>
           )}
           {(b.mobileNumber || b.landlineNumber || b.webSiteUrl) && (
@@ -344,20 +408,20 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
               <div className="space-y-2.5">
                 {b.mobileNumber && (
                   <p className="flex items-center gap-2.5">
-                    <Icon name="smartphone" className="h-5 w-5 text-gray-700 dark:text-gray-300" />
-                    <a href={`tel:${b.mobileNumber}`} className="text-[15px] font-medium" dir="ltr">{b.mobileNumber}</a>
+                    <Icon name="smartphone" className="h-4 w-4 text-[#2b2b2b] dark:text-gray-300" />
+                    <a href={`tel:${b.mobileNumber}`} className="text-[15px] font-medium text-[#2b2b2b] dark:text-gray-100" dir="ltr">{b.mobileNumber}</a>
                   </p>
                 )}
                 {b.landlineNumber && (
                   <p className="flex items-center gap-2.5">
-                    <Icon name="landline" className="h-5 w-5 text-gray-700 dark:text-gray-300" />
-                    <a href={`tel:${b.landlineNumber}`} className="text-[15px] font-medium" dir="ltr">{b.landlineNumber}</a>
+                    <Icon name="landline" className="h-4 w-4 text-[#2b2b2b] dark:text-gray-300" />
+                    <a href={`tel:${b.landlineNumber}`} className="text-[15px] font-medium text-[#2b2b2b] dark:text-gray-100" dir="ltr">{b.landlineNumber}</a>
                   </p>
                 )}
                 {b.webSiteUrl && (
                   <p className="flex items-center gap-2.5">
-                    <Icon name="globe" className="h-5 w-5 text-gray-700 dark:text-gray-300" />
-                    <a href={b.webSiteUrl} target="_blank" rel="noreferrer" className="break-all text-[15px] font-medium">{b.webSiteUrl}</a>
+                    <Icon name="globe" className="h-4 w-4 text-[#2b2b2b] dark:text-gray-300" />
+                    <a href={b.webSiteUrl} target="_blank" rel="noreferrer" className="break-all text-[15px] font-medium text-[#2b2b2b] dark:text-gray-100">{b.webSiteUrl}</a>
                   </p>
                 )}
               </div>
@@ -365,26 +429,26 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
           )}
           {b.address && (
             <InfoCard title="آدرس" icon="location">
-              <p className="text-[15px]">{b.address}</p>
+              <p className="text-sm leading-[22px] text-[#6b6b6b] dark:text-gray-300">{b.address}</p>
             </InfoCard>
           )}
           {b.workingHours?.length ? (
             <InfoCard title="ساعات کاری" icon="clock">
               {b.workingHours.map((w, i) => (
                 <div key={i} className="mb-2.5 last:mb-0">
-                  <p className="flex items-center gap-2 text-[15px] font-bold">
-                    <Icon name="clock" className="h-[18px] w-[18px] text-[#84cc16]" />
+                  <p className="flex items-center gap-2 text-sm font-medium text-[#2b2b2b] dark:text-gray-100">
+                    <Icon name="clock" className="h-4 w-4 text-[#b8e740]" />
                     <span>{toFaDigits(shortTime(w.openTime))} – {toFaDigits(shortTime(w.closeTime))}</span>
                   </p>
-                  <p className="mt-1 text-sm text-gray-500">{daysLabel(w.daysOfWeek)}</p>
+                  <p className="mt-2 text-xs text-[#9e9e9e]">{daysLabel(w.daysOfWeek)}</p>
                 </div>
               ))}
             </InfoCard>
           ) : null}
           {b.categories?.length ? (
             <InfoCard title="دسته‌بندی‌ها" icon="category">
-              <div className="flex flex-wrap gap-2">
-                {b.categories.map((c) => <span key={c.uuid} className="rounded-full bg-[#f7fee7] px-3.5 py-[7px] text-[13px] font-medium text-gray-800 dark:bg-[#27331a] dark:text-gray-200">{c.name}</span>)}
+              <div className="flex flex-wrap gap-2.5">
+                {b.categories.map((c) => <span key={c.uuid} className="flex h-7 items-center rounded-full bg-[#f4f8e8] px-3 text-[13px] font-medium text-[#252e0d] dark:bg-[#27331a] dark:text-gray-200">{c.name}</span>)}
               </div>
             </InfoCard>
           ) : null}
@@ -398,19 +462,45 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         // far left; the text sits below, indented to under the name; a
         // hairline runs BETWEEN comments only. Empty state is one centred
         // line of text. The two actions live in the fixed bottom bar.
-        <div className="mt-2 pb-24">
+        <div className="pb-24">
           {comments.length === 0 && <p className="pt-3 text-center text-sm">هنوز نظری ثبت نشده است.</p>}
-          <div className="divide-y divide-[#ececf1]">
+          <div className="divide-y divide-[#d5d5d5] dark:divide-[#2a2a32]">
             {comments.map((c) => (
-              <article key={c.uuid} className="py-4">
+              <article key={c.uuid} className="py-5 first:pt-4">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#e8e8ec] dark:bg-[#2a2a32]">
-                    <Icon name="user" className="h-7 w-7 text-gray-500" />
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e3e3e3] dark:bg-[#2a2a32]">
+                    <Icon name="user" className="h-5 w-5 text-[#6b6b6b]" />
                   </span>
-                  <span className="text-[15px] font-bold">{typeof c.user === "string" ? c.user : c.user?.firstname ?? c.user?.username ?? "کاربر"}</span>
-                  <span className="mr-auto text-xs text-gray-400">{timeAgoFa(c.createdAt)}</span>
+                  <span className="text-sm font-semibold text-[#2b2b2b] dark:text-gray-100">{commenterName(c)}</span>
+                  <span className="mr-auto text-xs text-[#6b6b6b]">{timeAgoFa(c.createdAt)}</span>
                 </div>
-                <p className="mt-2 pr-[68px] text-[15px] leading-7">{c.content}</p>
+                <p className="mt-4 text-sm leading-[22px] text-[#2b2b2b] dark:text-gray-100">{c.content}</p>
+                {isOwner && (<button onClick={() => openReply(c.uuid)}
+                  className="mt-1.5 text-[13px] font-bold text-[#7c3aed]">
+                  پاسخ
+                </button>)}
+                {replyTo === c.uuid && replyForm(c.uuid, false)}
+                {(c.replies ?? []).length > 0 && (
+                  <div className="mt-3 space-y-4 border-r-2 border-[#ececf1] pr-4 dark:border-[#2a2a32]">
+                    {(c.replies ?? []).map((r) => (
+                      <div key={r.uuid}>
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e8e8ec] dark:bg-[#2a2a32]">
+                            <Icon name="user" className="h-5 w-5 text-gray-500" />
+                          </span>
+                          <span className="text-sm font-bold">{commenterName(r)}</span>
+                          <span className="mr-auto text-xs text-gray-400">{timeAgoFa(r.createdAt)}</span>
+                        </div>
+                        <p className="mt-1.5 pr-[50px] text-sm leading-7">{r.content}</p>
+                        {isOwner && (<button onClick={() => openReply(c.uuid)}
+                          className="mt-1 pr-[50px] text-[13px] font-bold text-[#7c3aed]">
+                          پاسخ
+                        </button>)}
+                        
+                      </div>
+                    ))}
+                  </div>
+                )}
               </article>
             ))}
           </div>
@@ -422,16 +512,16 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
           top; «امتیازدهی» lime-filled and wider on the right, «نوشتن نظر»
           white with a grey outline on the left, both ~48px, rounded ~12. */}
       {tab === "reviews" && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#ececf1] bg-white dark:border-[#2a2a32] dark:bg-[#101014]">
-          <div className="mx-auto flex max-w-[430px] gap-3 px-4 py-3 lg:max-w-[720px]">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e3e3e3] bg-white dark:border-[#2a2a32] dark:bg-[#101014]">
+          <div className="mx-auto flex h-[66px] max-w-[410px] gap-2.5 px-3 pb-2 pt-[9px]">
             <button onClick={openRate} disabled={openingRate}
-              className="flex h-12 flex-[55] items-center justify-center rounded-xl bg-[#84cc16] text-[15px] font-bold text-gray-900 transition-colors duration-200 hover:bg-[#76bd12]">
+              className="flex h-12 flex-[210] items-center justify-center rounded-xl bg-[#b8e740] text-[15px] font-semibold text-[#2b2b2b]">
               {openingRate
                 ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-900/25 border-t-gray-900" />
                 : "امتیازدهی"}
             </button>
             <button onClick={openComment}
-              className="flex h-12 flex-[42] items-center justify-center rounded-xl border border-gray-300 bg-white text-[15px] font-bold text-gray-900 transition-colors duration-200 hover:bg-gray-50 dark:border-[#3a3a42] dark:bg-transparent dark:text-gray-100 dark:hover:bg-white/5">
+              className="flex h-12 flex-[167] items-center justify-center rounded-xl border border-[#dcdcdc] bg-white text-[15px] font-semibold text-[#2b2b2b] dark:border-[#3a3a42] dark:bg-transparent dark:text-gray-100">
               نوشتن نظر
             </button>
           </div>
@@ -439,9 +529,48 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       )}
 
       {tab === "gallery" && (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {pics.length === 0 && <p className="col-span-2 card rounded-2xl p-6 text-center text-sm text-gray-500">هنوز تصویری وجود ندارد</p>}
-          {pics.map((p) => <img key={p.uuid} src={p.picturePath} alt={b.title} className="h-44 w-full rounded-2xl object-cover" />)}
+        <div className="-mx-1 mt-4 grid grid-cols-3 gap-2.5">
+          {pics.length === 0 && <p className="col-span-3 card rounded-2xl p-6 text-center text-sm text-gray-500">هنوز تصویری وجود ندارد</p>}
+          {pics.map((p, i) => (
+            <button key={p.uuid} onClick={() => { setSelPic(i); setLightbox(true); }} aria-label="نمایش تصویر بزرگ">
+              <img src={p.picturePath} alt={b.title} className="aspect-square w-full rounded-xl object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      </div>
+
+      {/* Gallery lightbox (mobile): tap a gallery image to enlarge;
+          swipe left/right to move between images. */}
+      {lightbox && pics.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black"
+          onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchX == null) return;
+            const dx = e.changedTouches[0].clientX - touchX;
+            if (dx < -40) setSelPic((selPic + 1) % pics.length);
+            else if (dx > 40) setSelPic((selPic - 1 + pics.length) % pics.length);
+            setTouchX(null);
+          }}>
+          <button aria-label="بستن" onClick={() => setLightbox(false)}
+            className="absolute left-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white">
+            <Icon name="close" className="h-6 w-6" />
+          </button>
+          <img src={pics[Math.min(selPic, pics.length - 1)].picturePath} alt={b.title}
+            className="max-h-full w-full object-contain" draggable={false} />
+          {pics.length > 1 && (
+            <>
+              <span className="absolute bottom-6 text-sm font-bold text-white" dir="ltr">
+                {Math.min(selPic, pics.length - 1) + 1} / {pics.length}
+              </span>
+              <span className="absolute bottom-6 right-0 left-0 -z-0" aria-hidden />
+              <div className="absolute bottom-14 flex gap-1.5">
+                {pics.map((p, i) => (
+                  <span key={p.uuid} className={`h-1.5 w-1.5 rounded-full ${i === selPic ? "bg-white" : "bg-white/40"}`} />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
       </div>
@@ -497,13 +626,13 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
               <div className="space-y-7 text-[17px] font-medium">
                 {b.address && (
                   <p className="flex items-center gap-5">
-                    <Icon name="location" className="h-7 w-7 shrink-0" />
+                    <Icon name="location" className="h-6 w-6 shrink-0" />
                     <span className="leading-8">{b.address}</span>
                   </p>
                 )}
                 {(b.mobileNumber || b.landlineNumber) && (
                   <p className="flex items-center gap-5">
-                    <Icon name="phone-call" className="h-7 w-7 shrink-0" />
+                    <Icon name="phone-call" className="h-6 w-6 shrink-0" />
                     <a href={`tel:${b.mobileNumber ?? b.landlineNumber}`} dir="ltr" className="transition-colors hover:text-[#7c3aed]">
                       {b.mobileNumber ?? b.landlineNumber}
                     </a>
@@ -539,7 +668,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
                   className="btn-purple-d flex-[1.55] text-center !py-4">مسیریابی</a>
                 <button onClick={share} className="btn-lime flex-1 !py-4">اشتراک گذاری</button>
               </div>
-              {msg && <div className="mt-4"><Banner tone="warn">{msg}</Banner></div>}
             </div>
 
             {/* Left: gallery — big image + column of 3 thumbs */}
@@ -737,12 +865,36 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
                         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#e8e8ec] dark:bg-[#2a2a32]">
                           <Icon name="user" className="h-7 w-7 text-gray-500" />
                         </span>
-                        <span className="text-[16px] font-bold">
-                          {typeof c.user === "string" ? c.user : c.user?.firstname ?? c.user?.username ?? "کاربر"}
-                        </span>
+                        <span className="text-[16px] font-bold">{commenterName(c)}</span>
                         <span className="mr-auto text-[13px] text-gray-400">{timeAgoFa(c.createdAt)}</span>
                       </div>
                       <p className="mt-3 pr-[72px] text-[15px] leading-8 text-gray-700 dark:text-gray-200">{c.content}</p>
+                      {isOwner && (<button onClick={() => openReply(c.uuid)}
+                        className="mt-2 pr-[72px] text-[14px] font-bold text-[#7c3aed] hover:underline">
+                        پاسخ
+                      </button>)}
+                      {replyTo === c.uuid && replyForm(c.uuid, true)}
+                      {(c.replies ?? []).length > 0 && (
+                        <div className="mr-[72px] mt-5 space-y-5 border-r-2 border-[#e3e3e8] pr-6 dark:border-[#2a2a32]">
+                          {(c.replies ?? []).map((r) => (
+                            <div key={r.uuid}>
+                              <div className="flex items-center gap-3">
+                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#e8e8ec] dark:bg-[#2a2a32]">
+                                  <Icon name="user" className="h-5 w-5 text-gray-500" />
+                                </span>
+                                <span className="text-[15px] font-bold">{commenterName(r)}</span>
+                                <span className="mr-auto text-[13px] text-gray-400">{timeAgoFa(r.createdAt)}</span>
+                              </div>
+                              <p className="mt-2 pr-[56px] text-[15px] leading-8 text-gray-700 dark:text-gray-200">{r.content}</p>
+                              {isOwner && (<button onClick={() => openReply(c.uuid)}
+                                className="mt-1.5 pr-[56px] text-[14px] font-bold text-[#7c3aed] hover:underline">
+                                پاسخ
+                              </button>)}
+                              
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </article>
                   ))}
                 </div>
@@ -806,10 +958,10 @@ function ViewHeader({ title, onBack }: { title: string; onBack: () => void }) {
  *  to it, content below, right-aligned. */
 function InfoCard({ title, icon, children }: { title: string; icon: IconName; children: React.ReactNode }) {
   return (
-    <section className="rounded-[20px] bg-[#f5f5f7] p-5 dark:bg-[#1e1e24]">
-      <div className="mb-3 flex items-center gap-2">
-        <Icon name={icon} className="h-[22px] w-[22px] text-[#84cc16]" />
-        <h3 className="text-[15px] font-extrabold">{title}</h3>
+    <section className="rounded-[14px] border border-[#ededed] bg-[#f7f7f7] p-4 dark:border-[#2a2a32] dark:bg-[#1e1e24]">
+      <div className="mb-2.5 flex items-center gap-2">
+        <Icon name={icon} className="h-[18px] w-[18px] text-[#b8e740]" />
+        <h3 className="text-[15px] font-bold text-[#2b2b2b] dark:text-gray-100">{title}</h3>
       </div>
       {children}
     </section>

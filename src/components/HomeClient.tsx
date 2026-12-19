@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Business, Category, City, Province, SAVEH_UUID, MAMUNIYEH_UUID, apiClient, sortPopular } from "@/lib/api";
 import { Icon } from "./icons";
-import { BusinessCard, BusinessImage, SectionHead } from "./ui";
+import { BusinessImage, SectionHead } from "./ui";
 import { LimeSpinner } from "./SubHeader";
 import { DSectionHead, HomeCard } from "./desktop";
 
@@ -37,13 +37,22 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
   const [businesses, setBusinesses] = useState<Business[]>(initialBusinesses);
   const [popular, setPopular] = useState<Business[]>(popularBusinesses);
   const [sheet, setSheet] = useState(false);
+  // City sheet levels (Flutter): opens on the city level (a province is
+  // already selected); the back arrow goes to the province list.
+  const [sheetLevel, setSheetLevel] = useState<"city" | "province">("city");
+  const [sheetQuery, setSheetQuery] = useState("");
+  const [sheetClosing, setSheetClosing] = useState(false);
+  function closeSheet() {
+    setSheetClosing(true);
+    setTimeout(() => { setSheet(false); setSheetClosing(false); }, 300);
+  }
   const [loading, setLoading] = useState(false);
   // Desktop-only state: search box text + city dropdown.
   const [q, setQ] = useState("");
   const [cityMenu, setCityMenu] = useState(false);
 
   async function pickCity(c: City) {
-    setCity(c); setSheet(false); setCityMenu(false); setLoading(true);
+    setCity(c); closeSheet(); setCityMenu(false); setLoading(true);
     try {
       const params = new URLSearchParams({
         "nearestCityUuid[eq]": c.uuid, perPage: "20", includeCategories: "1",
@@ -75,11 +84,11 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
     <>
       {/* ================= Mobile (Flutter replica — unchanged) ================= */}
       <div className="lg:hidden">
-        <div className="mx-auto max-w-[430px] lg:max-w-none">
+        <div className="mx-auto max-w-[410px]">
           {/* City pill — centred on the page (user request 2026-12-06). */}
           <div className="mb-4 flex justify-center">
-            <button onClick={() => setSheet(true)} className="card flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-sm">
-              <Icon name="location" className="h-5 w-5 text-[#7c3aed]" />
+            <button onClick={() => { setSheetLevel("city"); setSheetQuery(""); setSheet(true); }} className="flex h-11 min-w-24 items-center justify-center gap-2 rounded-full bg-[#f7f7f7] px-4 text-sm font-medium dark:bg-[#232329]">
+              <Icon name="location" className="h-[15px] w-3 text-[#7c3aed]" />
               {city?.name ?? "انتخاب شهر"}
               <Icon name="chevron-down" className="h-4 w-4 text-gray-400" />
             </button>
@@ -87,13 +96,15 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
 
           {/* Categories */}
           <SectionHead title="دسته‌بندی‌ها" href="/categories" />
-          <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible lg:px-0">
+          <div className="no-scrollbar -mx-3 mt-1 flex gap-3 overflow-x-auto px-3 pb-2">
             {topCategories.map((c) => (
-              <Link key={c.uuid} href={`/category/${c.uuid}`} className="flex w-[76px] shrink-0 flex-col items-center gap-2 lg:w-auto">
-                <span className="flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-full bg-[#ede9fe] shadow-sm lg:h-16 lg:w-16">
-                  {c.image ? <img src={c.image} alt={c.name} className="h-full w-full object-cover" /> : <Icon name="grid" className="h-7 w-7 text-[#7c3aed]" />}
+              <Link key={c.uuid} href={`/category/${c.uuid}`} className="flex w-[50px] shrink-0 flex-col items-center gap-3">
+                <span className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-white shadow-sm dark:bg-[#1c1c22]">
+                  <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#eef6d8] dark:bg-[#2a3318]">
+                    {c.image ? <img src={c.image} alt={c.name} className="h-8 w-8 object-contain" /> : <Icon name="grid" className="h-6 w-6 text-[#7c3aed]" />}
+                  </span>
                 </span>
-                <span className="text-center text-[11px] font-semibold leading-4">{c.name}</span>
+                <span className="text-center text-[11px] leading-[17px]">{c.name}</span>
               </Link>
             ))}
           </div>
@@ -110,21 +121,26 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
                 {mobileBusinesses.length === 0 && (
                   <div className="card rounded-2xl p-6 text-center text-sm text-gray-500">نتیجه‌ای یافت نشد<br />عبارت دیگری را امتحان کنید</div>
                 )}
-                <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
-                  {mobileBusinesses.map((b) => <BusinessCard key={b.uuid} b={b} />)}
+                <div className="no-scrollbar -mx-3 mt-3.5 flex gap-2 overflow-x-auto px-[10px] pb-2">
+                  {mobileBusinesses.map((b) => (
+                    <Link key={b.uuid} href={`/business/${b.uuid}`} className="card block h-[168px] w-[120px] shrink-0 overflow-hidden rounded-[10px] shadow-sm">
+                      <BusinessImage b={b} className="h-20 w-full object-cover" />
+                      <p className="line-clamp-2 px-2 pt-[9px] text-center text-xs font-medium leading-[14px]">{b.title}</p>
+                    </Link>
+                  ))}
                 </div>
               </div>
 
               {/* Most popular — last section on the Flutter home, directly below nearby.
                   Flutter cards show ONLY image + name (no rating/comments/distance/category). */}
-              <div className="mt-6">
+              <div className="mt-8">
                 <SectionHead title="محبوب‌ترین کسب‌وکارها" href="/popular" />
                 {mobilePopular.length > 0 && (
-                  <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
+                  <div className="no-scrollbar -mx-3 mt-3.5 flex gap-2 overflow-x-auto px-[10px] pb-2">
                     {mobilePopular.map((b) => (
-                      <Link key={b.uuid} href={`/business/${b.uuid}`} className="card block w-[240px] shrink-0 overflow-hidden rounded-2xl shadow-sm sm:w-auto">
-                        <BusinessImage b={b} className="h-32 w-full object-cover" />
-                        <p className="truncate p-3 text-[15px] font-bold">{b.title}</p>
+                      <Link key={b.uuid} href={`/business/${b.uuid}`} className="card block h-[168px] w-[120px] shrink-0 overflow-hidden rounded-[10px] shadow-sm">
+                        <BusinessImage b={b} className="h-20 w-full object-cover" />
+                        <p className="line-clamp-2 px-2 pt-[9px] text-center text-xs font-medium leading-[14px]">{b.title}</p>
                       </Link>
                     ))}
                   </div>
@@ -133,26 +149,79 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
             </>
           )}
 
-          {/* City sheet */}
+          {/* City sheet — Flutter measurements 2026-12-19: fills the body
+              minus ~20px under the header, radius 20, no drag handle;
+              search field with magnifier; rows 48px, selected row pale
+              purple #e5d8fb with a purple check; city level opens first,
+              back arrow (top-right) returns to the province list. */}
           {sheet && (
-            <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setSheet(false)}>
-              <div className="sheet sheet-in w-full max-w-[430px] rounded-t-3xl bg-white p-5 pb-8" onClick={(e) => e.stopPropagation()}>
-                <div className="mb-4 flex items-center justify-between">
-                  <h3 className="text-lg font-extrabold">انتخاب شهر</h3>
-                  <button onClick={() => setSheet(false)} aria-label="بستن"><Icon name="close" className="h-6 w-6" /></button>
-                </div>
-                {provinces.map((p) => (
-                  <div key={p.uuid}>
-                    <p className="mb-2 text-sm font-bold text-gray-500">{p.name}</p>
-                    <input className="field mb-3" placeholder="جستجو در فهرست" readOnly />
-                    {cities.map((c) => (
-                      <button key={c.uuid} onClick={() => pickCity(c)} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-right hover:bg-gray-50">
-                        <span className="font-semibold">{c.name}</span>
-                        {city?.uuid === c.uuid && <Icon name="check" className="h-5 w-5 text-[#7c3aed]" />}
-                      </button>
-                    ))}
+            <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={closeSheet}>
+              <div aria-hidden className={`absolute inset-x-0 bottom-[61px] top-14 bg-black/50 ${sheetClosing ? "backdrop-out" : "backdrop-in"}`} />
+              <div className={`sheet relative mb-[61px] flex h-[calc(100dvh-137px)] w-full max-w-[410px] flex-col rounded-t-[20px] bg-white dark:bg-[#1c1c22] ${sheetClosing ? "sheet-out" : "sheet-in"}`} onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-2 px-2 pt-4">
+                  {sheetLevel === "province" ? (
+                    <button onClick={closeSheet} aria-label="بستن"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f3f3f3] dark:bg-[#2a2a32]">
+                      <Icon name="close" className="h-[13px] w-[13px] text-[#6c6c6c]" />
+                    </button>
+                  ) : (
+                    <button onClick={() => { setSheetLevel("province"); setSheetQuery(""); }} aria-label="بازگشت به استان‌ها"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center">
+                      <Icon name="chevron-right" className="h-4 w-4 text-[#6b6b6b]" />
+                    </button>
+                  )}
+                  <div>
+                    <h3 className="text-[17px] font-bold leading-6 text-[#2b2b2b] dark:text-gray-100">
+                      {sheetLevel === "province" ? "استان" : "انتخاب شهر"}
+                    </h3>
+                    {sheetLevel === "city" && provinces[0] && (
+                      <p className="text-[13px] leading-5 text-[#7b7b7b]">{provinces[0].name}</p>
+                    )}
                   </div>
-                ))}
+                </div>
+
+                <div className="mx-4 mt-4 flex h-12 items-center gap-3 rounded-xl border border-[#eaeaea] bg-[#f7f7f7] px-3.5 focus-within:border-[#b8e740] dark:border-[#2a2a32] dark:bg-[#232329]">
+                  <Icon name="search" className="h-4 w-4 shrink-0 text-[#6b6b6b]" />
+                  <input value={sheetQuery} onChange={(e) => setSheetQuery(e.target.value)}
+                    placeholder="جستجو در فهرست"
+                    className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[#6b6b6b]" />
+                </div>
+
+                <div className="mt-4 flex-1 overflow-y-auto px-3 pb-6">
+                  {(() => {
+                    const q = sheetQuery.trim();
+                    const rows = sheetLevel === "province"
+                      ? provinces.filter((p) => !q || p.name.includes(q)).map((p) => ({
+                          key: p.uuid, name: p.name, selected: true,
+                          onTap: () => { setSheetLevel("city"); setSheetQuery(""); },
+                        }))
+                      : cities.filter((c) => !q || c.name.includes(q)).map((c) => ({
+                          key: c.uuid, name: c.name, selected: city?.uuid === c.uuid,
+                          onTap: () => pickCity(c),
+                        }));
+                    if (rows.length === 0) return (
+                      <div className="flex flex-col items-center gap-3 pt-14 text-[#6b6b6b]">
+                        <Icon name="search" className="h-10 w-10 text-gray-300" />
+                        <p className="text-sm">موردی با این عبارت پیدا نشد.</p>
+                      </div>
+                    );
+                    return (
+                      <div className="space-y-[2px]">
+                        {rows.map((r) => (
+                          <button key={r.key} onClick={r.onTap}
+                            className={`flex h-12 w-full items-center justify-between rounded-xl px-4 text-right text-base font-medium ${
+                              r.selected
+                                ? "bg-[#e5d8fb] text-[#190c2f] dark:bg-[#3a2a5e] dark:text-gray-100"
+                                : "text-[#2b2b2b] hover:bg-gray-50 dark:text-gray-100 dark:hover:bg-white/5"
+                            }`}>
+                            <span>{r.name}</span>
+                            {r.selected && <Icon name="check" className="h-[13px] w-[17px] text-[#7c3aed]" />}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
               </div>
             </div>
           )}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { apiClient, Business, Category, MAMUNIYEH_UUID, SAVEH_UUID, getCategoriesTree, reverseGeocode } from "@/lib/api";
 import { toFaDigits } from "@/lib/format";
 import { Icon } from "@/components/icons";
-import { Banner, BusinessImage, Stars } from "@/components/ui";
+import { BusinessImage, Stars, TopToast } from "@/components/ui";
 import { FullMapPicker } from "@/components/MapPicker";
 import { LimeSpinner } from "@/components/SubHeader";
 import { CategorySelect, DistanceSlider, RatingRow, Toggle } from "@/components/SearchFilters";
@@ -189,13 +189,7 @@ function SearchInner() {
   // (search, category, location, distance, photo, rating, جستجو button).
   const form = (
     <div className="space-y-5">
-      {banner && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-800">
-          <Icon name="warning" className="mt-0.5 h-4 w-4 shrink-0" />
-          <span className="flex-1">{banner}</span>
-          <button onClick={() => setBanner("")} aria-label="بستن"><Icon name="close" className="h-4 w-4" /></button>
-        </div>
-      )}
+      <TopToast message={banner} onClose={() => setBanner("")} />
       {/* Search field — magnifier at the right end */}
       <div className="relative">
         <input className="field !pl-4 !pr-11" placeholder="جستجو..." value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && runSearch()} />
@@ -265,7 +259,7 @@ function SearchInner() {
             </div>
             <div className="mt-5">{form}</div>
 
-            {error && <div className="mt-4"><Banner>{error}</Banner></div>}
+            <TopToast message={error} onClose={() => setError("")} />
 
             {loading && <LimeSpinner />}
 
@@ -433,7 +427,7 @@ function SearchInner() {
                 </div>
               </div>
 
-              {error && <div className="mt-5"><Banner>{error}</Banner></div>}
+              <TopToast message={error} onClose={() => setError("")} />
               {loading && <LimeSpinner />}
 
               {!loading && dResults !== null && (

@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient, saveTokens } from "@/lib/api";
-import { Banner, BtnSpinner } from "@/components/ui";
+import { BtnSpinner, TopToast } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
@@ -54,8 +54,8 @@ export default function SignupPage() {
       await apiClient("/auth/signup", {
         method: "POST",
         body: JSON.stringify({
-          mobileNumber: mobile.trim(), username: username.trim(), firstname: firstname.trim(), lastname: lastname.trim(),
-          nationalCode: nationalCode.trim(), birthDate: birthDate || undefined, password, passwordConfirmation,
+          mobileNumber: mobile.trim(), username: username.trim(), firstName: firstname.trim(), lastName: lastname.trim(),
+          nationalCode: nationalCode.trim(), birthday: birthDate || undefined, password, passwordConfirmation,
         }),
       });
       setSent(true);
@@ -112,7 +112,7 @@ export default function SignupPage() {
         {!sent
           ? <button className="btn-primary !mt-6" onClick={signup} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "ثبت‌نام"}</button>
           : <button className="btn-primary !mt-6" onClick={verify} disabled={busy} aria-busy={busy}>{busy ? <BtnSpinner /> : "تأیید"}</button>}
-        {err && <Banner>{err}</Banner>}
+        <TopToast message={err} onClose={() => setErr("")} />
         <p className="!mt-8 text-center text-sm">
           قبلاً حساب دارید؟{" "}
           <Link href="/auth/login" className="font-semibold text-[#7c3aed] underline underline-offset-4">ورود</Link>
@@ -153,7 +153,7 @@ export default function SignupPage() {
           <button type="submit" className="btn-purple-d mt-8 w-full !py-4 text-base disabled:cursor-not-allowed disabled:opacity-55" disabled={busy} aria-busy={busy}>
             {busy ? <BtnSpinner /> : sent ? "تأیید" : "ثبت نام"}
           </button>
-          {err && <div className="mt-4"><Banner>{err}</Banner></div>}
+          <TopToast message={err} onClose={() => setErr("")} />
         </form>
         <p className="mt-8 text-center text-[15px] font-semibold text-[#7c3aed]">
           قبلا حساب دارید؟{" "}
