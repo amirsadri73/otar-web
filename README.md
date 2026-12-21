@@ -1,7 +1,7 @@
 # اتار - نسخه‌ی وب
 
 نسخه‌ی وب اپلیکیشن اتار با Next.js (App Router)، TypeScript و Tailwind CSS 4.
-داده‌ها از API عمومی اتار خوانده می‌شوند و این پروژه بک‌اند جدا ندارد.
+
 
 ## راه‌اندازی
 
@@ -46,14 +46,6 @@ public/             فونت‌ها و تصاویر
 
 چند نکته که موقع کار با این API لازم می‌شود:
 
-- **CORS:** سرور اتار فقط `https://otarapp.ir` را به‌عنوان Origin قبول می‌کند.
-  تماس مستقیم مرورگر با API از دامنه‌ی دیگر بلاک می‌شود، هرچند خود API جواب
-  می‌دهد. به همین دلیل درخواست‌های سمت مرورگر از
-  `src/app/api/otar/[...path]/route.ts` رد می‌شوند و درخواست‌های سمت سرور
-  مستقیم به API می‌روند.
-- **هدر `X-Installation-Id`:** بدون این هدر، `POST /auth/login/mobile` خطای ۴۲۲
-  می‌دهد. `getInstallationId()` در `src/lib/api.ts` یک UUID در `localStorage`
-  می‌سازد و `apiClient` آن را با همه‌ی درخواست‌ها می‌فرستد.
 - **توکن‌ها:** `accessToken` و `refreshToken` در `localStorage` ذخیره می‌شوند و
   روی ۴۰۱ به‌طور خودکار با `POST /auth/refresh` تازه می‌شوند.
 - **OTP:** `POST /auth/login/mobile` جواب
@@ -62,11 +54,6 @@ public/             فونت‌ها و تصاویر
   `POST /auth/signup/verify` بدنه‌ی `{mobileNumber, otp}` و
   `POST /auth/forgot-password/verify` بدنه‌ی
   `{mobileNumber, otp, password, passwordConfirmation}` می‌خواهد.
-- **فیلتر امتیاز:** `averageRating[gte]` روی این API خطای ۵۰۰ می‌دهد و مقدار
-  `averageRating` در لیست کسب‌وکارها همیشه `null` است. فیلتر امتیاز سمت کلاینت
-  و روی همان امتیازی اعمال می‌شود که کارت‌ها نشان می‌دهند.
-- **دسته‌بندی:** پارامتر درست `categories[]` است؛ `categoryUuid[eq]` نادیده
-  گرفته می‌شود.
 - **نقشه:** انتخاب‌گر مکان با Leaflet و کاشی‌های OpenStreetMap کار می‌کند.
   آدرس معکوس اول با Neshan و در نبود کلید با Nominatim گرفته می‌شود.
 
@@ -102,5 +89,3 @@ public/             فونت‌ها و تصاویر
 | `/register-business` | ویزارد سه‌مرحله‌ای ثبت کسب‌وکار |
 | `/notifications` | اعلان‌ها |
 
-نسخه‌ی دسکتاپ هم پیاده شده و در عرض‌های بزرگ‌تر از ۱۰۲۴ پیکسل چیدمان جداگانه
-دارد.
