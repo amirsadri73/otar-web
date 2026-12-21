@@ -7,7 +7,6 @@ import { BtnSpinner, TopToast } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
-// Desktop (lg) field per client design: bold label above a .dfield input.
 function DField({ label, required, value, onChange, type = "text", placeholder, maxLength }: {
   label: string; required?: boolean; value: string; onChange: (v: string) => void;
   type?: string; placeholder?: string; maxLength?: number;
@@ -21,14 +20,6 @@ function DField({ label, required, value, onChange, type = "text", placeholder, 
   );
 }
 
-// Flutter login screen (verified in-app 2026-12-05): white page, plain back
-// chevron, centred title «ورود», two text tabs — «ورود با رمز عبور» (right,
-// DEFAULT) and «ورود با پیامک» (left); active tab = purple text + purple
-// underline. Password mode: username field (white) + password field
-// (light-grey filled, eye-off at the right edge), «مرا به خاطر بسپار»
-// checkbox at the far right, purple «ورود», centred purple forgot link,
-// then «حساب ندارید؟» + underlined purple «ثبت‌نام». SMS mode: mobile field
-// with a «0/11» counter, purple «دریافت کد تأیید», same signup line.
 export default function LoginPage() {
   const [mode, setMode] = useState<"password" | "sms">("password");
   const [username, setUsername] = useState("");
@@ -37,8 +28,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [sent, setSent] = useState(false);
-  // POST /auth/login/mobile answers {status:"verification_required",
-  // data:{sessionId, target, expiresAt}} — verify needs {sessionId, otp}.
   const [sessionId, setSessionId] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,7 +78,6 @@ export default function LoginPage() {
 
   return (
     <>
-    {/* Mobile — Flutter replica, unchanged. */}
     <div className="lg:hidden">
     <SubPage>
       <SubHeader title="ورود" fallback="/auth/welcome" />
@@ -131,9 +119,6 @@ export default function LoginPage() {
     </SubPage>
     </div>
 
-    {/* Desktop — client design (login.png): centred column, purple title,
-        bold labels above fields, full-width purple button. Both existing
-        flows (username+password / SMS OTP) stay functional via small tabs. */}
     <div className="hidden lg:block">
       <div className="mx-auto w-full max-w-[540px] px-6 pb-24 pt-16">
         <h1 className="text-center text-[30px] font-extrabold text-[#7c3aed]">ورود</h1>

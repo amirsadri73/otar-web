@@ -3,12 +3,6 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, IconName } from "./icons";
 
-/**
- * Flutter sub-page chrome (verified across the app 2026-12-05): white page,
- * header with a black chevron back button at the top LEFT (sometimes inside
- * a small light-grey circle), a bold CENTRED title, a faint hairline below,
- * and no app bar / tab bar (AppShell hides its chrome on these routes).
- */
 export function SubPage({ children }: { children: React.ReactNode }) {
   return (
     <div className="-mx-4 min-h-dvh bg-white px-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
@@ -37,8 +31,6 @@ export function SubHeader({ title, circled = false, fallback = "/profile", actio
   );
 }
 
-/** Standalone plain back chevron, no circle (welcome screen — per the
- *  user's screenshot of the Flutter app, 2026-12-06). */
 export function BackChevron({ fallback = "/profile" }: { fallback?: string }) {
   const router = useRouter();
   return (
@@ -50,7 +42,6 @@ export function BackChevron({ fallback = "/profile" }: { fallback?: string }) {
   );
 }
 
-/** Standalone back chevron in a small light-grey circle (welcome screen). */
 export function CircleBackButton({ fallback = "/profile" }: { fallback?: string }) {
   const router = useRouter();
   return (
@@ -62,11 +53,6 @@ export function CircleBackButton({ fallback = "/profile" }: { fallback?: string 
   );
 }
 
-/**
- * Option cards from the Flutter language page: separate rounded cards
- * (~12px radius, light-grey border); the selected card has a PURPLE
- * border and a radio at the right edge — purple ring, LIME-GREEN centre.
- */
 export function OptionCards<T extends string>({ options, value, onChange }: {
   options: { value: T; label: string }[];
   value: T;
@@ -90,7 +76,6 @@ export function OptionCards<T extends string>({ options, value, onChange }: {
   );
 }
 
-/** Lime-green loading spinner, as in the app. */
 export function LimeSpinner({ label }: { label?: string }) {
   return (
     <div className="flex flex-col items-center gap-3 py-14">
@@ -100,12 +85,6 @@ export function LimeSpinner({ label }: { label?: string }) {
   );
 }
 
-/**
- * Flutter auth field: rounded ~12px, light-grey border, placeholder as the
- * only label, grey icon inside at the RIGHT edge. Password fields are
- * light-grey FILLED and carry the eye toggle at the right edge instead.
- * `counter` shows the small grey «0/11» counter below the field, at the left.
- */
 export function AuthField({
   icon, placeholder, value, onChange, type = "text", filled = false, counter = false, maxLength, dir,
 }: {

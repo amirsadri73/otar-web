@@ -5,20 +5,12 @@ import { Icon } from "@/components/icons";
 import { SubHeader, SubPage } from "@/components/SubHeader";
 import { StaticShell } from "@/components/desktop";
 
-// Flutter FAQ page (verified in-app 2026-12-05): title «سؤالات متداول»,
-// separate white cards (rounded ~12px, light-grey border, gaps); question
-// right-aligned in black, grey chevron at the left end. Expanding turns
-// the card light grey, flips the chevron up and shows the answer in grey
-// inside the same card. Below the cards sits the app's own illustration
-// (assets/images/guide_screen.png from the Flutter source).
 const FAQS = [
   { q: "چگونه کسب‌وکار ثبت کنم؟", a: "برای ثبت کسب‌وکار جدید، به بخش پروفایل بروید، گزینه «ثبت کسب‌وکار جدید» را انتخاب کنید و اطلاعات موردنیاز را وارد کنید." },
   { q: "چگونه آگهی خود را ویرایش کنم؟", a: "از بخش «کسب‌وکارهای من»، کسب‌وکار را انتخاب کنید و دکمه ویرایش را بزنید." },
   { q: "چگونه در نتایج جستجو ظاهر شوم؟", a: "تکمیل اطلاعات کسب‌وکار – آدرس، تصاویر و دسته‌بندی دقیق – به شما کمک می‌کند در نتایج جستجو رتبه بهتری بگیرید." },
 ];
 
-// Desktop «راهنما» topics (guide.png): each expands to a short explanation
-// and a link to the relevant page.
 const TOPICS = [
   { t: "ثبت کسب و کار", d: "برای ثبت کسب‌وکار جدید، اطلاعات پایه، آدرس و موقعیت روی نقشه، اسناد و ساعات کاری را در فرم ثبت وارد کنید؛ کسب‌وکار پس از بررسی مدیران نمایش داده می‌شود.", href: "/register-business", label: "ثبت کسب‌وکار جدید" },
   { t: "جستجو", d: "در صفحه جستجو می‌توانید کسب‌وکارها را بر اساس نام، دسته‌بندی، موقعیت مکانی، فاصله و امتیاز پیدا کنید.", href: "/search", label: "رفتن به جستجو" },
@@ -27,8 +19,6 @@ const TOPICS = [
   { t: "سایر", d: "اگر پاسخ سؤال خود را پیدا نکردید، از طریق صفحه تماس با ما با پشتیبانی در ارتباط باشید.", href: "/profile/contact", label: "تماس با ما" },
 ];
 
-/** Desktop accordion row (guide.png / faq.png): bordered rounded row,
- *  label at the right, chevron at the left end pointing left when closed. */
 function DAccordion({ title, isOpen, onToggle, children }: {
   title: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode;
 }) {

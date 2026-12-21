@@ -9,17 +9,6 @@ import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { Toggle } from "@/components/SearchFilters";
 import { ProfileSidebar, settingsSidebarItems } from "@/components/desktop";
 
-// Flutter settings page (verified in-app 2026-12-05): a plain white list
-// with hairline dividers and black icons at the right — only 3 rows, each
-// opening its own page: مدیریت دستگاه‌ها (laptop), زبان برنامه (globe),
-// پوسته (sliders). Mobile below is unchanged.
-//
-// Desktop (design settings.png): «تنظیمات» title, settings sidebar
-// (اطلاعات حساب کاربری active), the same account form as edit-profile,
-// and the «عکس پروفایل» card. مدیریت دستگاه‌ها / پوسته (not in the design
-// sidebar) stay reachable via the buttons under the form. NOTE: this page
-// became a client component for the desktop form, so the old
-// `metadata` export (title «تنظیمات | اتار») had to go.
 const ROWS: { href: string; icon: IconName; title: string }[] = [
   { href: "/profile/settings/devices", icon: "laptop", title: "مدیریت دستگاه‌ها" },
   { href: "/profile/language", icon: "globe", title: "زبان برنامه" },
@@ -91,7 +80,6 @@ export default function SettingsPage() {
 
   return (
     <>
-      {/* ---------- Mobile (Flutter replica, unchanged) ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="تنظیمات" />
@@ -108,7 +96,6 @@ export default function SettingsPage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop (settings.png) ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap pb-20 pt-12">
           <h1 className="mb-9 text-[26px] font-extrabold">تنظیمات</h1>

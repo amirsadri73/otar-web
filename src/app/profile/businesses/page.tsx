@@ -8,12 +8,6 @@ import { Icon } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { ListCard } from "@/components/desktop";
 
-// Flutter «کسب‌وکارهای من» (verified in-app 2026-12-05): header with back
-// chevron (left), centred title and a «+» button at the top RIGHT; lime
-// spinner while loading; empty state = a large grey storefront icon,
-// bold «هنوز کسب‌وکاری ندارید», grey subtext, purple «ثبت کسب‌وکار جدید».
-// Desktop: «کسب و کارهای من» title + purple register button, 3-col
-// ListCards, same empty state restyled.
 export default function MyBusinessesPage() {
   const { profile, loading } = useAuth();
   const [items, setItems] = useState<Business[] | null>(null);
@@ -31,7 +25,6 @@ export default function MyBusinessesPage() {
 
   return (
     <>
-      {/* ---------- Mobile (Flutter replica, unchanged) ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="کسب‌وکارهای من" action={plus} />
@@ -64,7 +57,6 @@ export default function MyBusinessesPage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap pb-20 pt-12">
           <div className="mb-8 flex items-center justify-between">

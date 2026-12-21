@@ -6,17 +6,6 @@ import { LimeSpinner } from "@/components/SubHeader";
 import { ProfileSidebar, profileSidebarItems } from "@/components/desktop";
 import { useState } from "react";
 
-// The Flutter profile tab, verified in-app 2026-12-05 (signed-in + guest):
-// white page, NO cards. Signed-in header: light-grey avatar circle (~68px)
-// at the right, email (bold) + phone (grey) to its left, black edit pencil
-// and red logout icon at the far left, hairline below. Guest header: the
-// same avatar centred, «به اتار خوش آمدید», grey subtext, and a full-width
-// bright lime-green «ورود / ثبت‌نام» button with dark text. Below both:
-// ONE continuous list of the same 9 rows — black outline icons on the
-// right, hairline dividers, no chevrons, tall airy rows (~57px pitch).
-//
-// Desktop (no design screen — composed per SPEC): profile sidebar +
-// account summary card (avatar, name, email, phone, menu shortcuts).
 const MENU: { href: string; icon: IconName; title: string; authOnly?: boolean }[] = [
   { href: "/profile/businesses", icon: "bag", title: "کسب‌وکارهای من", authOnly: true },
   { href: "/register-business", icon: "plus-circle", title: "ثبت کسب‌وکار جدید", authOnly: true },
@@ -86,13 +75,11 @@ export default function ProfilePage() {
 
   return (
     <>
-      {/* ---------- Mobile (Flutter replica, unchanged) ---------- */}
       <div className="lg:hidden">
         <div className="-mx-4 -mt-4 bg-white px-4 pb-4 pt-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
           <div className="mx-auto max-w-[430px] lg:max-w-[640px]">
             {!profile ? (
               <>
-                {/* Guest header — centred avatar + welcome + lime button */}
                 <div className="flex flex-col items-center pb-7 pt-2 text-center">
                   <Avatar size={76} />
                   <p className="mt-4 text-lg font-extrabold">به اتار خوش آمدید</p>
@@ -105,7 +92,6 @@ export default function ProfilePage() {
               </>
             ) : (
               <>
-                {/* Signed-in header — avatar right, email/phone, edit + logout */}
                 <div className="flex items-center gap-3 pb-5">
                   <Avatar />
                   <div className="min-w-0 flex-1 text-right">
@@ -126,7 +112,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* ---------- Desktop ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap grid grid-cols-[300px_1fr] items-start gap-10 pb-20 pt-12">
           <ProfileSidebar title="پروفایل کاربری"
@@ -171,8 +156,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Logout dialog — Flutter: black exit icon, «خروج», question, grey
-          subtext, purple «خروج» (right) + outlined «لغو» (left) */}
       {confirmLogout && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6" onClick={() => setConfirmLogout(false)}>
           <div className="card w-full max-w-sm rounded-3xl p-6 text-center" onClick={(e) => e.stopPropagation()}>

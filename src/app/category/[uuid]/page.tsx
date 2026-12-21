@@ -3,12 +3,6 @@ import BusinessListPage from "@/components/BusinessListPage";
 
 export const dynamic = "force-dynamic";
 
-// Flutter: tapping a category opens its own list page —
-// «<نام دسته> (N نتیجه)» with filter/sort buttons and business rows —
-// not the search tab. The API's category filter is `categories[]`
-// (categoryUuid[eq] is silently ignored); combined with the current city
-// it returns exactly the app's list (verified live 2026-12-05: tech +
-// Saveh = the same 5 businesses, in the same order as the app).
 const SAVEH_CENTER = { lat: "35.0245", long: "50.3536" };
 
 export async function generateMetadata({ params }: { params: Promise<{ uuid: string }> }) {

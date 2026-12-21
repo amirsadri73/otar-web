@@ -5,19 +5,6 @@ import { Icon, IconName } from "@/components/icons";
 import { timeAgoFa } from "@/lib/format";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 
-// Flutter notifications page (verified in-app 2026-12-05): back chevron
-// inside a small light-grey circle, centred title «اعلان‌ها», then a
-// segmented pill in a rounded container with a PURPLE border — right
-// segment «خوانده‌نشده», left segment «همه»; the selected segment is solid
-// purple with white text, the other is white with purple text. Loading =
-// lime spinner + «در حال دریافت اعلان‌ها...». Empty (both tabs) = centred
-// grey bell icon + grey text «اعلان خوانده‌نشده‌ای ندارید.».
-//
-// Desktop (design notifications.png): «اعلان ها» + purple bell, subtext
-// «همه اعلان های شما در یکجا», filter buttons همه / خوانده نشده / خوانده شده,
-// bordered rows with unread dot, grey icon square (purple icon), title +
-// body, relative time at the far left. Same fetch; the «read» tab exists
-// only on desktop (mobile keeps its two segments).
 function notifIcon(n: NotificationItem): IconName {
   const t = `${n.title ?? ""} ${n.body ?? n.message ?? ""}`;
   if (t.includes("علاقه")) return "heart";
@@ -48,7 +35,6 @@ export default function NotificationsPage() {
 
   return (
     <>
-      {/* ---------- Mobile (Flutter replica, unchanged) ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="اعلان‌ها" circled fallback="/" />
@@ -78,7 +64,6 @@ export default function NotificationsPage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop (notifications.png) ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap pb-20 pt-12">
           <div className="mx-auto max-w-[1120px]">

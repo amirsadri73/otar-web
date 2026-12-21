@@ -8,7 +8,6 @@ import { Icon } from "@/components/icons";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
-// Desktop (lg) field per client design: bold label above a .dfield input.
 function DField({ label, required, value, onChange, type = "text", placeholder, maxLength, className }: {
   label: string; required?: boolean; value: string; onChange: (v: string) => void;
   type?: string; placeholder?: string; maxLength?: number; className?: string;
@@ -22,14 +21,6 @@ function DField({ label, required, value, onChange, type = "text", placeholder, 
   );
 }
 
-// Flutter signup screen (verified in-app 2026-12-05): white page, back
-// chevron, centred title «ثبت‌نام» + grey subtitle «اطلاعات خود را وارد
-// کنید», centred grey avatar with a small purple camera badge and
-// «افزودن تصویر پروفایل (اختیاری)», then placeholder-only fields with a
-// grey icon at the right edge: نام کاربری (envelope), نام, نام خانوادگی,
-// شماره موبایل (0/11 counter), کد ملی, تاریخ تولد (bold label above +
-// grey-filled field), رمز عبور (grey filled), تأیید رمز عبور. Purple
-// «ثبت‌نام», then «قبلاً حساب دارید؟» + underlined purple «ورود».
 export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [firstname, setFirstname] = useState("");
@@ -65,7 +56,6 @@ export default function SignupPage() {
   async function verify() {
     setErr(""); setBusy(true);
     try {
-      // Flutter bundle: POST /auth/signup/verify takes {mobileNumber, otp}
       const j = await apiClient<Record<string, unknown>>("/auth/signup/verify", { method: "POST", body: JSON.stringify({ mobileNumber: mobile.trim(), otp: code.trim() }) });
       const d = (j.data ?? j) as Record<string, string>;
       if (d.accessToken) { saveTokens({ accessToken: d.accessToken, refreshToken: d.refreshToken ?? "" }); await refreshProfile(); }
@@ -76,7 +66,6 @@ export default function SignupPage() {
 
   return (
     <>
-    {/* Mobile — Flutter replica, unchanged. */}
     <div className="lg:hidden">
     <SubPage>
       <SubHeader title="ثبت‌نام" fallback="/auth/welcome" />
@@ -121,10 +110,6 @@ export default function SignupPage() {
     </SubPage>
     </div>
 
-    {/* Desktop — client design (signup.png): centred column, purple title,
-        bold labels with red * above fields, full-width purple button. The
-        design shows 3 fields but the API needs all of them (+ OTP step),
-        so every existing field is kept, paired in a 2-col grid. */}
     <div className="hidden lg:block">
       <div className="mx-auto w-full max-w-[540px] px-6 pb-24 pt-16">
         <h1 className="text-center text-[30px] font-extrabold text-[#7c3aed]">ثبت نام</h1>

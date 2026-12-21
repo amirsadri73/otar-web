@@ -8,14 +8,6 @@ import { timeAgoFa } from "@/lib/format";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { ProfileSidebar, profileSidebarItems } from "@/components/desktop";
 
-// «نظرات من» (new page, linked from the desktop profile sidebar).
-// Endpoint verified from the Flutter bundle's own parser (2026-12-12):
-// GET /profile/comments?page=N&perPage=15 → { data: [{ uuid, content,
-// createdAt, status, replies, user }], meta, links }. The app parser
-// reads no business field; a nested business/businessUuid is still
-// picked up if the API sends one. Delete: DELETE
-// /businesses/comments/{uuid} (same as the app). Desktop: profile
-// sidebar (نظرات من active) + bordered comment rows. Mobile: plain list.
 interface MyComment {
   uuid: string;
   content: string;
@@ -91,7 +83,6 @@ export default function MyCommentsPage() {
 
   return (
     <>
-      {/* ---------- Mobile ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="نظرات من" />
@@ -121,7 +112,6 @@ export default function MyCommentsPage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap grid grid-cols-[300px_1fr] items-start gap-10 pb-20 pt-12">
           <ProfileSidebar title="پروفایل کاربری" items={profileSidebarItems(logout)} active="نظرات من" />

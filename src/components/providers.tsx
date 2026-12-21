@@ -19,8 +19,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const r = await apiClient<{ data: ProfileData }>("/profile");
       const d = (r.data ?? (r as unknown as ProfileData)) as ProfileData;
-      // API field names (verified from the Flutter bundle parsers
-      // 2026-12-12): profilePicturePath, firstName/lastName, birthday.
       if (d) {
         d.avatar = (d.profilePicturePath as string) ?? d.avatar ?? null;
         d.firstname = d.firstname ?? d.firstName;

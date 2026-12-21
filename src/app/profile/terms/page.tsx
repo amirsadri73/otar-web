@@ -23,9 +23,6 @@ const SECTIONS: [string, string][] = [
   ["۱۷. ارتباط با اتار", "در صورت وجود سؤال، گزارش تخلف، درخواست اصلاح اطلاعات یا اعلام مشکل، کاربران می‌توانند از طریق راه‌های ارتباطی اعلام‌شده در اپلیکیشن یا وب‌سایت اتار با پشتیبانی تماس بگیرند."],
 ];
 
-// Flutter terms page (verified in-app 2026-12-05): plain white text page
-// opening with «به اتار خوش آمدید:», numbered BOLD BLACK section headings
-// and regular paragraphs. No cards, no purple headings.
 export default function TermsPage() {
   return (
     <>

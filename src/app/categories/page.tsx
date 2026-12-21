@@ -11,10 +11,6 @@ export default async function CategoriesPage() {
   const tree = await getCategoriesTree().catch(() => []);
   const top = tree.filter((c) => !c.parentUuid);
   const subs = (uuid: string) => tree.filter((c) => c.parentUuid === uuid);
-  // Desktop cards show a real «N کسب و کار» count. recursiveBusinessesCount
-  // is bogus (23 for every category), so each count comes from the list
-  // endpoint's meta.total — 20 parallel perPage=1 queries, revalidated
-  // with the rest of the public reads. A failed query omits its count line.
   const counts = await Promise.all(top.map(async (c) => {
     try {
       const r = await getBusinesses({ "categories[]": c.uuid, perPage: 1 });
@@ -26,7 +22,6 @@ export default async function CategoriesPage() {
   }));
   return (
     <>
-      {/* Mobile (Flutter replica — unchanged) */}
       <div className="lg:hidden">
         <div className="mx-auto max-w-[430px] lg:max-w-none">
           <h1 className="mb-4 text-xl font-extrabold">دسته‌بندی‌ها</h1>
@@ -57,7 +52,6 @@ export default async function CategoriesPage() {
         </div>
       </div>
 
-      {/* Desktop (client design categories.png) */}
       <div className="hidden lg:block">
         <CategoriesDesktop categories={desktopCategories} />
       </div>

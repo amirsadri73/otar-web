@@ -6,11 +6,6 @@ import { Icon } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { ProfileSidebar, settingsSidebarItems } from "@/components/desktop";
 
-// Flutter device-management page (verified in-app 2026-12-05): lime
-// spinner + «در حال بارگذاری دستگاه‌ها...» while loading, then a plain
-// white list with hairline dividers — device name (dark) with the UUID in
-// smaller grey LTR below, and a GREY outline trash icon at the far left.
-// Desktop: settings sidebar + centred column with bordered rows.
 export default function DevicesPage() {
   const { logout } = useAuth();
   const [devices, setDevices] = useState<DeviceItem[] | null>(null);
@@ -20,11 +15,10 @@ export default function DevicesPage() {
       .catch(() => setDevices([]));
   }, []);
   const revoke = async (uuid: string) => {
-    try { await apiClient(`/profile/devices/${uuid}`, { method: "DELETE" }); setDevices((d) => (d ?? []).filter((x) => x.uuid !== uuid)); } catch { /* ignore */ }
+    try { await apiClient(`/profile/devices/${uuid}`, { method: "DELETE" }); setDevices((d) => (d ?? []).filter((x) => x.uuid !== uuid)); } catch {  }
   };
   return (
     <>
-      {/* ---------- Mobile (Flutter replica, unchanged) ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="مدیریت دستگاه‌ها" fallback="/profile/settings" />
@@ -53,7 +47,6 @@ export default function DevicesPage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap grid grid-cols-[300px_1fr] items-start gap-10 pb-20 pt-12">
           <ProfileSidebar items={settingsSidebarItems(logout)} active="" />

@@ -18,20 +18,6 @@ const DESKTOP_SORT_LABELS: Record<DesktopListSort, string> = {
   newest: "جدید ترین",
 };
 
-/**
- * The Flutter list page shown for a category, «کسب‌وکارهای نزدیک شما» and
- * «محبوب‌ترین کسب‌وکارها»: header «<title> (N نتیجه)» with a back chevron,
- * two big grey buttons (فیلتر / مرتب‌سازی), and plain rows — thumbnail on
- * the right, name, purple outline heart on the left, hairline dividers.
- * Sort sheet has only two radios (نزدیک‌ترین / جدیدترین) + purple «اعمال»;
- * the filter button opens the full-screen «جستجو» form sheet.
- *
- * Desktop (lg ≥1024px, client design «see-all.png»): title + subtitle,
- * toolbar (search input / «فیلتر ها» dropdown panel / «مرتب سازی : …»
- * dropdown), 3-column ListCards and pagination (9 per page). Sorting is
- * client-side (the API ignores orderBy): popular = commentsCount desc,
- * newest = createdAt desc, nearest = distance asc.
- */
 export default function BusinessListPage({
   title,
   initial,
@@ -47,7 +33,6 @@ export default function BusinessListPage({
   baseParams: Record<string, string>;
   categoryUuid?: string;
   popularSort?: boolean;
-  /** Desktop heading (design spacing, e.g. «محبوب ترین کسب و کارها»). */
   desktopTitle?: string;
   subtitle?: string;
   defaultDesktopSort?: DesktopListSort;
@@ -62,7 +47,6 @@ export default function BusinessListPage({
   const [error, setError] = useState("");
   const [favs, setFavs] = useState<Record<string, boolean>>({});
   const [appliedLoc, setAppliedLoc] = useState<SearchFilterValues["loc"]>(null);
-  // --- Desktop-only state ---
   const [dQuery, setDQuery] = useState("");
   const [dSort, setDSort] = useState<DesktopListSort>(defaultDesktopSort ?? (popularSort ? "popular" : "nearest"));
   const [dPage, setDPage] = useState(1);
@@ -75,8 +59,6 @@ export default function BusinessListPage({
     setLoading(true); setError("");
     try {
       const extra = { ...baseParams };
-      // On the category page the category is fixed by baseParams; a changed
-      // category in the filter sheet navigates to that category's page.
       const r = await runBusinessSearch(values, s, extra);
       setList(order(r));
       setAppliedLoc(values?.loc ?? null);
@@ -101,7 +83,6 @@ export default function BusinessListPage({
     } catch { setFavs((f) => ({ ...f, [b.uuid]: !next })); }
   };
 
-  // Desktop list: toolbar search filters by title, sort is client-side.
   const dList = useMemo(() => {
     const q = dQuery.trim();
     const filtered = q ? list.filter((b) => b.title.includes(q)) : [...list];
@@ -121,10 +102,8 @@ export default function BusinessListPage({
 
   return (
     <>
-      {/* ================= Mobile (Flutter replica, unchanged) ================= */}
       <div className="lg:hidden">
         <div className="mx-auto max-w-[430px] lg:max-w-3xl">
-          {/* Header — back chevron left, centred title, hairline below */}
           <div className="relative flex items-center justify-center border-b border-[#ececf1] pb-3">
             <button aria-label="بازگشت"
               onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }}
@@ -134,7 +113,6 @@ export default function BusinessListPage({
             <h1 className="text-[17px] font-extrabold">{title} ({toFaDigits(list.length)} نتیجه)</h1>
           </div>
 
-          {/* فیلتر / مرتب‌سازی — two big grey buttons */}
           <div className="mt-4 flex gap-3">
             <button onClick={() => setFilterOpen(true)}
               className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#f4f4f6] py-4 font-bold text-gray-800 shadow-md">
@@ -181,7 +159,6 @@ export default function BusinessListPage({
             </div>
           )}
 
-          {/* Sort sheet — two radios + اعمال (Flutter) */}
           {sortOpen && (
             <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setSortOpen(false)}>
               <div className="sheet sheet-in w-full max-w-[430px] rounded-t-3xl bg-white p-5 pb-8" onClick={(e) => e.stopPropagation()}>
@@ -204,8 +181,6 @@ export default function BusinessListPage({
             </div>
           )}
 
-          {/* Filter sheet — the full-screen «جستجو» form (Flutter layout:
-              X top-right, title centred, «پاک کردن همه» top-left) */}
           {filterOpen && (
             <div className="fixed inset-0 z-50 flex flex-col bg-white dark:bg-[#101014]">
               <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-gray-300" />
@@ -220,13 +195,11 @@ export default function BusinessListPage({
         </div>
       </div>
 
-      {/* ================= Desktop (client design: see-all.png) ================= */}
       <div className="hidden lg:block">
         <div className="dwrap pb-4 pt-12">
           <h1 className="text-[30px] font-extrabold">{desktopTitle ?? title}</h1>
           {subtitle && <p className="mt-2.5 text-[15px] text-gray-500 dark:text-gray-400">{subtitle}</p>}
 
-          {/* Toolbar: search (right, wide) / فیلتر ها / مرتب سازی */}
           <div className="mt-9 grid grid-cols-[1fr_285px_285px] gap-4">
             <div className="relative">
               <input
@@ -238,7 +211,6 @@ export default function BusinessListPage({
               <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
             </div>
 
-            {/* فیلتر ها — dropdown panel with the shared filter form */}
             <div className="relative">
               <button type="button" className={dropdownBtn} onClick={() => { setDFilterOpen(!dFilterOpen); setDSortOpen(false); }}>
                 <span className="text-gray-500">فیلتر ها</span>
@@ -258,7 +230,6 @@ export default function BusinessListPage({
               )}
             </div>
 
-            {/* مرتب سازی — client-side sort dropdown */}
             <div className="relative">
               <button type="button" className={dropdownBtn} onClick={() => { setDSortOpen(!dSortOpen); setDFilterOpen(false); }}>
                 <span>
@@ -304,7 +275,6 @@ export default function BusinessListPage({
         </div>
       </div>
 
-      {/* Map picker shared by the mobile sheet and the desktop filter panel */}
       {filters.mapPicker}
     </>
   );

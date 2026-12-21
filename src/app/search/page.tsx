@@ -24,13 +24,9 @@ const SORT_LABELS: Record<Sort, string> = {
 
 const CITIES = [
   { uuid: SAVEH_UUID, name: "ساوه", lat: 35.0245, lng: 50.3536 },
-  // Mamuniyeh centre (approx.) — the API's city objects carry no coords;
-  // only used as the distance origin when no location is picked.
   { uuid: MAMUNIYEH_UUID, name: "مامونیه", lat: 35.3597, lng: 50.5725 },
 ];
 
-/** Distance shown under a result when a location is set (Flutter format:
- *  metres below 1 km, otherwise km with «/» as the decimal separator). */
 function formatDistance(km: number) {
   if (km < 1) return `${toFaDigits(Math.round(km * 1000))} متر`;
   return `${toFaDigits(km.toFixed(2).replace(".", "/"))} کیلومتر`;
@@ -55,7 +51,6 @@ function SearchInner() {
   const [sortOpen, setSortOpen] = useState(false);
   const [sort, setSort] = useState<Sort>("nearest");
   const [favs, setFavs] = useState<Record<string, boolean>>({});
-  // --- Filter state (Flutter filter sheet, top to bottom) ---
   const [loc, setLoc] = useState<Loc | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [distanceOn, setDistanceOn] = useState(false);
@@ -63,11 +58,10 @@ function SearchInner() {
   const [photoOn, setPhotoOn] = useState(false);
   const [rating, setRating] = useState(0);
   const [banner, setBanner] = useState("");
-  // --- Desktop-only state (client design 02-search.png) ---
   const [city, setCity] = useState(SAVEH_UUID);
-  const [dKm, setDKm] = useState(10); // 1–10 km slider; 10 = no distance limit
-  const [onlineOrder, setOnlineOrder] = useState(true); // visual only — no API data
-  const [open24, setOpen24] = useState(false); // visual only — no API data
+  const [dKm, setDKm] = useState(10);
+  const [onlineOrder, setOnlineOrder] = useState(true);
+  const [open24, setOpen24] = useState(false);
   const [dPanelOpen, setDPanelOpen] = useState(true);
   const [dCityOpen, setDCityOpen] = useState(false);
   const [dSortOpen, setDSortOpen] = useState(false);
@@ -88,37 +82,22 @@ function SearchInner() {
     const orderBy = s === "nearest" ? "distance,asc" : s === "newest" ? "createdAt,desc" : s === "rating" ? "averageRating,desc" : "commentsCount,desc";
     try {
       const params = new URLSearchParams({ perPage: "20", orderBy, includeCategories: "1" });
-      // City scoping is a desktop-design feature (city dropdown); the
-      // mobile search keeps the app behaviour of searching all cities.
       if (typeof window !== "undefined" && window.innerWidth >= 1024) params.set("nearestCityUuid[eq]", cityUuid);
-      // Flutter sends categories[] — categoryUuid[eq] is silently ignored
-      // by the API and returns every business (verified live 2026-12-05).
       if (cat) params.set("categories[]", cat);
       if (effPhoto) params.set("picturesCount[gt]", "0");
       if (query.trim()) params.set("search", query.trim());
-      // Always send coordinates (picked location, else the city centre) so
-      // results carry `distance` for the desktop cards / nearest sort.
-      // Mobile cards only show distance when a location was picked.
       const centre = CITIES.find((c) => c.uuid === cityUuid) ?? CITIES[0];
       const coords = effLoc ?? centre;
       params.set("lat", String(coords.lat)); params.set("long", String(coords.lng));
-      // Verified live 2026-12-05: distance[lte]=<km> filters by distance (with lat/long).
       if (effDistOn) params.set("distance[lte]", String(effDistKm));
       const r = await apiClient<{ data: Business[]; meta?: { total?: number } }>(`/businesses?${params.toString()}`);
       let list = r.data ?? [];
-      // NOTE: the list API returns averageRating null for every business and
-      // averageRating[gte]=N answers HTTP 500, so the rating filter is applied
-      // client-side on the same display rating the cards show (5 when the
-      // business has comments, otherwise 0).
       if (effRating > 0) list = list.filter((b) => (b.averageRating ?? (b.commentsCount ? 5 : 0)) >= effRating);
       setResults(list); setTotal(list.length);
     } catch { setError("خطای اتصال — دوباره تلاش کنید."); setResults([]); }
     setLoading(false);
   }, [category, sort, photoOn, q, loc, distanceOn, distanceKm, rating, city]);
 
-  // Auto-run when opened with a category or a query (home search bar), and
-  // on desktop always (the design shows results immediately); mobile keeps
-  // the Flutter behaviour of an empty form until «جستجو» is tapped.
   useEffect(() => {
     if (sp.get("category") || sp.get("q") || window.innerWidth >= 1024) runSearch();
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
@@ -138,7 +117,6 @@ function SearchInner() {
     setPhotoOn(false); setRating(0); setResults(null); setBanner("");
   }
 
-  // Desktop «پاک کردن همه»: reset everything and reload unfiltered results.
   function dClearAll() {
     setQ(""); setCategory(""); setLoc(null); setDistanceOn(false); setDistanceKm(1);
     setPhotoOn(false); setRating(0); setBanner("");
@@ -155,7 +133,6 @@ function SearchInner() {
     setDistanceOn(on);
   }
 
-  // Desktop apply: the 1–10 km slider limits distance only below 10.
   const dApply = () => runSearch({ distanceKm: dKm, distanceOn: dKm < 10 });
 
   function useMyLocation() {
@@ -174,7 +151,6 @@ function SearchInner() {
   const top = categories.filter((c) => !c.parentUuid);
   const cityName = CITIES.find((c) => c.uuid === city)?.name ?? "ساوه";
 
-  // Desktop results are sorted client-side (the API ignores orderBy).
   const dResults = useMemo(() => {
     if (!results) return null;
     const l = [...results];
@@ -185,22 +161,17 @@ function SearchInner() {
     return l;
   }, [results, sort]);
 
-  // The search form — the same component as the Flutter filter sheet
-  // (search, category, location, distance, photo, rating, جستجو button).
   const form = (
     <div className="space-y-5">
       <TopToast message={banner} onClose={() => setBanner("")} />
-      {/* Search field — magnifier at the right end */}
       <div className="relative">
         <input className="field !pl-4 !pr-11" placeholder="جستجو..." value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && runSearch()} />
         <Icon name="search" className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
       </div>
-      {/* دسته‌بندی‌ها — custom dropdown so the menu aligns with the field */}
       <div>
         <h3 className="mb-2 text-right text-[17px] font-extrabold">دسته‌بندی‌ها</h3>
         <CategorySelect options={top} value={category} onChange={setCategory} />
       </div>
-      {/* موقعیت — address field, opens the fullscreen map picker */}
       <div>
         <h3 className="mb-2 text-right text-[17px] font-extrabold">موقعیت</h3>
         <button type="button" onClick={() => setMapOpen(true)} className="field flex w-full items-center justify-between text-right">
@@ -213,7 +184,6 @@ function SearchInner() {
           </p>
         )}
       </div>
-      {/* فاصله — toggle + 1–50 km slider (no numeric readout, like the app) */}
       <div>
         <div className="flex items-center justify-between">
           <h3 className="text-right text-[17px] font-extrabold">فاصله</h3>
@@ -223,12 +193,10 @@ function SearchInner() {
           <DistanceSlider value={distanceKm} onChange={setDistanceKm} disabled={!distanceOn} />
         </div>
       </div>
-      {/* دارای تصویر */}
       <div className="flex items-center justify-between">
         <h3 className="text-right text-[17px] font-extrabold">دارای تصویر</h3>
         <Toggle on={photoOn} onChange={setPhotoOn} label="دارای تصویر" />
       </div>
-      {/* امتیاز */}
       <div>
         <h3 className="mb-2 text-right text-[17px] font-extrabold">امتیاز</h3>
         <RatingRow rating={rating} onChange={setRating} />
@@ -246,11 +214,7 @@ function SearchInner() {
 
   return (
     <>
-      {/* ================= Mobile (Flutter replica, unchanged) ================= */}
       <div className="lg:hidden">
-        {/* Flutter search page (user screenshot 2026-12-06): plain white page,
-            no card around the form; the header row has «جستجو» CENTRED and
-            «پاک کردن همه» in purple at the far LEFT. */}
         <div className="-mx-4 -mt-4 min-h-dvh bg-white px-4 pt-4 lg:-mx-6 lg:px-6 dark:bg-[#101014]">
           <div className="mx-auto max-w-[430px] lg:max-w-none">
             <div className="relative flex items-center justify-center">
@@ -315,7 +279,6 @@ function SearchInner() {
               </div>
             )}
 
-            {/* Filter sheet — the same form, full-screen sheet titled «جستجو» */}
             {filterOpen && (
               <div className="fixed inset-0 z-50 flex flex-col bg-white dark:bg-[#101014]">
                 <div className="flex items-center justify-between border-b border-[#ececf1] px-4 py-3">
@@ -326,7 +289,6 @@ function SearchInner() {
                 <div className="flex-1 overflow-y-auto p-4 pb-8">{form}</div>
               </div>
             )}
-            {/* Sort sheet */}
             {sortOpen && (
               <Sheet onClose={() => setSortOpen(false)} title="مرتب‌سازی">
                 {([["nearest", "نزدیک‌ترین"], ["newest", "جدیدترین"], ["rating", "بالاترین امتیاز"], ["popular", "محبوب‌ترین"]] as [Sort, string][]).map(([v, label]) => (
@@ -342,10 +304,8 @@ function SearchInner() {
         </div>
       </div>
 
-      {/* ================= Desktop (client design: 02-search.png) ================= */}
       <div className="hidden lg:block">
         <div className="dwrap pb-4 pt-12">
-          {/* Labels row, aligned over the controls below */}
           <div className="mb-3 flex items-end gap-4">
             <div className="w-[170px] shrink-0" />
             <div className="flex-1 text-[15px] font-bold">دنبال چه کسب و کاری میگردید؟</div>
@@ -353,7 +313,6 @@ function SearchInner() {
             <div className="w-[285px] shrink-0" />
           </div>
 
-          {/* Controls row (right→left): جستجو / نام کسب و کار / دسته بندی / شهر */}
           <div className="flex gap-4">
             <button type="button" onClick={dApply} disabled={loading}
               className="btn-lime h-[52px] w-[170px] shrink-0 !py-0 text-[16px] disabled:opacity-60">
@@ -372,7 +331,6 @@ function SearchInner() {
             <div className="w-[285px] shrink-0">
               <DCategorySelect options={top} value={category} onChange={setCategory} placeholder="همه دسته بندی ها" />
             </div>
-            {/* City dropdown — pin right, name centred, chevron left */}
             <div className="relative w-[285px] shrink-0">
               <button type="button" onClick={() => setDCityOpen(!dCityOpen)} className="dfield relative text-center font-medium">
                 <Icon name="location" className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-700 dark:text-gray-300" />
@@ -396,7 +354,6 @@ function SearchInner() {
             </div>
           </div>
 
-          {/* Results (right) + filter panel (left) */}
           <div className="mt-10 flex items-start gap-6">
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-4">
@@ -444,7 +401,6 @@ function SearchInner() {
               )}
             </div>
 
-            {/* Filter panel */}
             {dPanelOpen ? (
               <aside className="w-[400px] shrink-0 rounded-2xl border border-[#e3e3e8] bg-white p-6 dark:border-[#2a2a32] dark:bg-[#1c1c22]">
                 <div className="relative flex items-center justify-center">
@@ -483,7 +439,6 @@ function SearchInner() {
                     <DDistanceSlider value={dKm} onChange={setDKm} />
                   </div>
 
-                  {/* سفارش آنلاین — design element, no API data (visual only) */}
                   <div className="flex items-center justify-between">
                     <h4 className="text-[15px] font-bold">سفارش آنلاین</h4>
                     <PurpleToggle on={onlineOrder} onChange={setOnlineOrder} label="سفارش آنلاین" />
@@ -514,7 +469,6 @@ function SearchInner() {
                         <span>دارای عکس</span>
                         <Icon name={photoOn ? "check" : "chevron-left"} className="h-5 w-5 shrink-0" />
                       </button>
-                      {/* فعالیت 24 ساعته — design element, no API data (visual only) */}
                       <button type="button" onClick={() => setOpen24(!open24)} aria-pressed={open24}
                         className={`flex h-[52px] w-full items-center justify-between rounded-[10px] border px-4 text-[15px] transition-colors ${open24
                           ? "border-[1.5px] border-[#7c3aed] bg-[#f5f3ff] font-bold text-[#7c3aed] dark:bg-[#241b3a]"
@@ -542,7 +496,6 @@ function SearchInner() {
         </div>
       </div>
 
-      {/* Fullscreen map picker for موقعیت (shared mobile + desktop) */}
       {mapOpen && (
         <FullMapPicker
           initial={loc ? [loc.lat, loc.lng] : [35.0245, 50.3536]}
@@ -558,7 +511,6 @@ function SearchInner() {
   );
 }
 
-/** Desktop category dropdown (design style, with an «همه» reset option). */
 function DCategorySelect({ options, value, onChange, placeholder }: {
   options: Category[]; value: string; onChange: (v: string) => void; placeholder: string;
 }) {
@@ -594,7 +546,6 @@ function DCategorySelect({ options, value, onChange, placeholder }: {
   );
 }
 
-/** Purple toggle from the search design (ON = purple track, knob left). */
 function PurpleToggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
@@ -605,11 +556,6 @@ function PurpleToggle({ on, onChange, label }: { on: boolean; onChange: (v: bool
   );
 }
 
-/**
- * Distance slider 1–10 km from the search design: LTR track, «1 km» at the
- * left and «10 km» at the right (Latin labels), lime fill from the left
- * edge to a solid lime thumb.
- */
 function DDistanceSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const pct = ((value - 1) / 9) * 100;

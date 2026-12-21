@@ -1,13 +1,4 @@
 "use client";
-/**
- * Desktop (lg ≥1024px) design system — from the client's UI file
- * (Business_Directory_App, 23 screens at 1440px, received 2026-12-12).
- * The mobile UI stays exactly the Flutter app; everything here renders
- * only inside `hidden lg:block` wrappers.
- *
- * Design tokens: purple #7c3aed, lime button #b8e740, footer #e7f7bf,
- * hero lavender, content width 1280px (80px margins at 1440).
- */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,15 +9,11 @@ import { BusinessImage } from "./ui";
 import { useAuth, setTheme } from "./providers";
 import { formatDistance } from "./SearchFilters";
 
-/** Display rating for cards — same rule the mobile cards already use
- *  (the public API never returns averageRating). */
 export function displayRating(b: Business): number | null {
   return b.averageRating ?? (b.commentsCount ? 5 : null);
 }
 
 export function PinLogo({ className }: { className?: string }) {
-  // The project's own logo (app icon), per user request 2026-12-12 —
-  // replaces the green pin cropped from the design file.
   // eslint-disable-next-line @next/next/no-img-element
   return <img src="/images/logo.png" alt="اتار" className={className ?? "h-11 w-11 rounded-xl object-cover"} />;
 }
@@ -45,10 +32,6 @@ function navActive(pathname: string, href: string) {
   return pathname.startsWith(href);
 }
 
-/** Desktop top navigation, as in every design screen: green pin logo at
- *  the right, text links, purple «ورود/ثبت نام» at the far left. The
- *  design only shows the guest state; signed-in users get a bell +
- *  profile chip instead of the button. */
 export function DesktopHeader() {
   const pathname = usePathname();
   const { profile, loading } = useAuth();
@@ -101,10 +84,6 @@ export function DesktopHeader() {
   );
 }
 
-/** Lime footer from the design: logo + slogan, quick access, about,
- *  newsletter. The design lists «تماس با ما» twice in the about column;
- *  the second one is «درباره ما» here. Newsletter has no API endpoint —
- *  it confirms locally only. */
 export function DesktopFooter() {
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
@@ -166,8 +145,6 @@ export function DesktopFooter() {
   );
 }
 
-/** Heart toggle on desktop cards. Guests go to the login page (same as
- *  the app's rating/comment guest behaviour). */
 export function FavHeart({ b, circle = true, className }: { b: Business; circle?: boolean; className?: string }) {
   const [fav, setFav] = useState(!!b.isSaved);
   const { profile } = useAuth();
@@ -199,7 +176,6 @@ function RatingStar({ b, className }: { b: Business; className?: string }) {
   );
 }
 
-/** Home / favourites card (design: 5 per row). */
 export function HomeCard({ b, trash }: { b: Business; trash?: () => void }) {
   return (
     <Link href={`/business/${b.uuid}`} className="dcard group block overflow-hidden">
@@ -229,7 +205,6 @@ export function HomeCard({ b, trash }: { b: Business; trash?: () => void }) {
   );
 }
 
-/** «مشاهده همه» list card (design: 3 per row, larger). */
 export function ListCard({ b }: { b: Business }) {
   return (
     <Link href={`/business/${b.uuid}`} className="dcard group block overflow-hidden">
@@ -254,7 +229,6 @@ export function ListCard({ b }: { b: Business }) {
   );
 }
 
-/** Search-result row card (design: image right, text middle, heart left). */
 export function SearchRowCard({ b }: { b: Business }) {
   const r = displayRating(b);
   return (
@@ -284,8 +258,6 @@ export function SearchRowCard({ b }: { b: Business }) {
   );
 }
 
-/** Section heading on the desktop home: big bold title right, purple
- *  link at the far left. */
 export function DSectionHead({ title, linkLabel, href }: { title: string; linkLabel?: string; href?: string }) {
   return (
     <div className="mb-6 flex items-center justify-between">
@@ -297,7 +269,6 @@ export function DSectionHead({ title, linkLabel, href }: { title: string; linkLa
   );
 }
 
-/** Pagination from the «مشاهده همه» design. */
 export function Pagination({ page, totalPages, onPage }: {
   page: number; totalPages: number; onPage: (p: number) => void;
 }) {
@@ -332,7 +303,6 @@ export function Pagination({ page, totalPages, onPage }: {
 
 interface SideItem { href?: string; icon: IconName; label: string; onClick?: () => void }
 
-/** Grey sidebar of the desktop profile/settings designs. */
 export function ProfileSidebar({ title, items, active }: { title?: string; items: SideItem[]; active: string }) {
   return (
     <aside className="rounded-2xl bg-[#f1f1f3] p-6 dark:bg-[#1c1c22]">
@@ -375,9 +345,6 @@ export function settingsSidebarItems(logout: () => void): SideItem[] {
   ];
 }
 
-/** Centred static-page shell (about/contact/terms/privacy/guide/faq/
- *  language designs): purple title, content column, illustration
- *  bottom-left. */
 export function StaticShell({ title, illustration, children }: {
   title: string; illustration?: string; children: React.ReactNode;
 }) {

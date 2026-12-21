@@ -1,10 +1,4 @@
 "use client";
-/**
- * Desktop (lg ≥1024px) categories — client design categories.png.
- * The search input filters the already-fetched top-level categories
- * client-side; counts are real per-category totals fetched server-side
- * in page.tsx (null when that query failed → count line omitted).
- */
 import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons";

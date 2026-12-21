@@ -14,9 +14,6 @@ const SECTIONS: [string, string][] = [
   ["تغییرات این سیاست", "ممکن است با اضافه شدن امکانات جدید به اتار، این سیاست حفظ حریم خصوصی نیز تغییر کند. در صورت ایجاد تغییرات مهم، نسخه جدید این صفحه منتشر می‌شود و تاریخ آخرین به‌روزرسانی در بالای صفحه درج خواهد شد."],
 ];
 
-// Flutter privacy page (verified in-app 2026-12-05): plain white text
-// page — intro paragraph, then BOLD BLACK right-aligned section headings
-// with regular paragraphs. No cards, no purple headings.
 export default function PrivacyPage() {
   return (
     <>

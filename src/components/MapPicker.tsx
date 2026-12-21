@@ -1,7 +1,4 @@
 "use client";
-// Leaflet + OpenStreetMap picker (the Flutter app uses a Neshan map).
-// Reverse-geocoding tries Neshan first when NEXT_PUBLIC_NESHAN_API_KEY is set,
-// otherwise falls back to OSM Nominatim — see lib/api.ts reverseGeocode().
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import { reverseGeocode } from "@/lib/api";

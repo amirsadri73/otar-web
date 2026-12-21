@@ -5,10 +5,6 @@ import { getTheme, setTheme, useAuth } from "@/components/providers";
 import { OptionCards, SubHeader, SubPage } from "@/components/SubHeader";
 import { ProfileSidebar, settingsSidebarItems } from "@/components/desktop";
 
-// Theme page — built with the same verified option-card pattern as the
-// language page (purple-bordered selected card, purple ring + lime centre
-// radio, full-width purple «ذخیره»). Desktop: settings sidebar + centred
-// column with the same radio rows as the language design (faq-1.png).
 const OPTIONS = [
   { value: "system", label: "پیش‌فرض سیستم" },
   { value: "light", label: "روشن" },
@@ -23,7 +19,6 @@ export default function ThemePage() {
   const save = () => { setTheme(theme as "system" | "light" | "dark"); router.back(); };
   return (
     <>
-      {/* ---------- Mobile (unchanged) ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="پوسته" fallback="/profile/settings" />
@@ -34,7 +29,6 @@ export default function ThemePage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap grid grid-cols-[300px_1fr] items-start gap-10 pb-20 pt-12">
           <ProfileSidebar items={settingsSidebarItems(logout)} active="" />

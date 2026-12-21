@@ -3,11 +3,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { OptionCards, SubHeader, SubPage } from "@/components/SubHeader";
 
-// Flutter language page (verified in-app 2026-12-05): two option cards
-// (فارسی selected by default), full-width purple «ذخیره» at the bottom.
-// Desktop (design faq-1.png): centred column, purple «زبان برنامه» title,
-// فارسی/English radio rows (purple ring, lime centre when selected),
-// purple «ذخیره».
 const OPTIONS = [{ value: "fa", label: "فارسی" }, { value: "en", label: "English" }];
 
 export default function LanguagePage() {
@@ -17,7 +12,6 @@ export default function LanguagePage() {
   const save = () => { localStorage.setItem("otar_lang", lang); router.back(); };
   return (
     <>
-      {/* ---------- Mobile (Flutter replica, unchanged) ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="زبان برنامه" />
@@ -28,7 +22,6 @@ export default function LanguagePage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop (faq-1.png) ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap pb-24 pt-20">
           <div className="mx-auto w-full max-w-[420px]">

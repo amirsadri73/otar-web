@@ -8,17 +8,6 @@ import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { Toggle } from "@/components/SearchFilters";
 import { ProfileSidebar, profileSidebarItems } from "@/components/desktop";
 
-// Flutter edit-profile page (verified in-app 2026-12-05): centred grey
-// avatar circle with a grey camera icon INSIDE it; fields with FLOATING
-// labels (small grey label in a notch on the top border), white fill,
-// grey icon at the right edge; birth date is the exception — bold label
-// above + light-grey filled field; then a «تغییر رمز عبور» row with a
-// toggle at the left; purple «ذخیره تغییرات» at the end.
-//
-// Desktop (design 05-edit-profile.png): 3 columns — profile sidebar
-// (right), «ویرایش پروفایل» form (نام و نام خانوادگی / شماره موبایل /
-// ایمیل / درباره من, mapped onto the same state; the extra existing
-// fields stay below in the same style), «عکس پروفایل» card (left).
 function FloatField({ label, icon, value, onChange, dir, maxLength }: {
   label: string; icon: IconName; value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -75,8 +64,6 @@ export default function EditProfilePage() {
     </>
   );
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  // Design has one «نام و نام خانوادگی» field — split on the first space
-  // back into the API's firstname/lastname.
   const fullName = [form.firstname, form.lastname].filter(Boolean).join(" ");
   const setFullName = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;
@@ -107,7 +94,6 @@ export default function EditProfilePage() {
 
   return (
     <>
-      {/* ---------- Mobile (Flutter replica, unchanged) ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="ویرایش پروفایل" />
@@ -143,7 +129,6 @@ export default function EditProfilePage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop (05-edit-profile.png) ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap grid grid-cols-[300px_1fr_300px] items-start gap-10 pb-20 pt-12">
           <ProfileSidebar title="پروفایل کاربری" items={profileSidebarItems(logout)} active="" />
@@ -159,7 +144,6 @@ export default function EditProfilePage() {
                 <textarea value={form.bio} onChange={set("bio")} rows={5} placeholder="درباره خودتان بنویسید..."
                   className="dfield resize-none" />
               </div>
-              {/* Extra existing fields the design omits, same style */}
               <DField label="نام کاربری" value={form.username} onChange={set("username")} />
               <DField label="کد ملی" value={form.nationalCode} onChange={set("nationalCode")} dir="ltr" maxLength={10} />
               <DField label="تاریخ تولد" type="date" value={form.birthDate} onChange={set("birthDate")} />

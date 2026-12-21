@@ -8,23 +8,11 @@ import { BusinessImage, SectionHead } from "./ui";
 import { LimeSpinner } from "./SubHeader";
 import { DSectionHead, HomeCard } from "./desktop";
 
-/**
- * City centres for the desktop cards' distance. The API's city objects carry
- * no coordinates (verified live 2026-12-12: uuid + name only), so the centres
- * live here: Saveh is the known centre; Mamuniyeh is the approximate town
- * centre.
- */
 const CITY_CENTRES: Record<string, { lat: number; long: number }> = {
   [SAVEH_UUID]: { lat: 35.0245, long: 50.3536 },
   [MAMUNIYEH_UUID]: { lat: 35.3597, long: 50.5725 },
 };
 
-/**
- * The shared list is fetched with includeCategories + lat/long for the
- * desktop cards, but the mobile BusinessCard renders categories[0] and
- * distance when present — the Flutter home shows neither the category name
- * change nor a distance, so both fields are stripped for the mobile variant.
- */
 function stripDesktopFields(list: Business[]): Business[] {
   return list.map(({ distance, categories, ...rest }) => rest);
 }
@@ -37,8 +25,6 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
   const [businesses, setBusinesses] = useState<Business[]>(initialBusinesses);
   const [popular, setPopular] = useState<Business[]>(popularBusinesses);
   const [sheet, setSheet] = useState(false);
-  // City sheet levels (Flutter): opens on the city level (a province is
-  // already selected); the back arrow goes to the province list.
   const [sheetLevel, setSheetLevel] = useState<"city" | "province">("city");
   const [sheetQuery, setSheetQuery] = useState("");
   const [sheetClosing, setSheetClosing] = useState(false);
@@ -47,7 +33,6 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
     setTimeout(() => { setSheet(false); setSheetClosing(false); }, 300);
   }
   const [loading, setLoading] = useState(false);
-  // Desktop-only state: search box text + city dropdown.
   const [q, setQ] = useState("");
   const [cityMenu, setCityMenu] = useState(false);
 
@@ -62,7 +47,7 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
       const r = await apiClient<{ data: Business[]; meta?: { total?: number } }>(
         `/businesses?${params.toString()}`);
       setBusinesses(r.data ?? []); setPopular(sortPopular(r.data ?? []));
-    } catch { /* keep previous list */ }
+    } catch {  }
     setLoading(false);
   }
 
@@ -73,7 +58,6 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
 
   const mobileBusinesses = stripDesktopFields(businesses);
   const mobilePopular = stripDesktopFields(popular);
-  // Desktop sections: 5 cards each, sorted client-side (API order is fixed).
   const nearbyDesktop = [...businesses]
     .sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity)).slice(0, 5);
   const popularDesktop = popular.slice(0, 5);
@@ -82,10 +66,8 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
 
   return (
     <>
-      {/* ================= Mobile (Flutter replica — unchanged) ================= */}
       <div className="lg:hidden">
         <div className="mx-auto max-w-[410px]">
-          {/* City pill — centred on the page (user request 2026-12-06). */}
           <div className="mb-4 flex justify-center">
             <button onClick={() => { setSheetLevel("city"); setSheetQuery(""); setSheet(true); }} className="flex h-11 min-w-24 items-center justify-center gap-2 rounded-full bg-[#f7f7f7] px-4 text-sm font-medium dark:bg-[#232329]">
               <Icon name="location" className="h-[15px] w-3 text-[#7c3aed]" />
@@ -94,7 +76,6 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
             </button>
           </div>
 
-          {/* Categories */}
           <SectionHead title="دسته‌بندی‌ها" href="/categories" />
           <div className="no-scrollbar -mx-3 mt-1 flex gap-3 overflow-x-auto px-3 pb-2">
             {topCategories.map((c) => (
@@ -109,13 +90,10 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
             ))}
           </div>
 
-          {/* While a city change refetches, the app shows its lime spinner
-              instead of the lists. */}
           {loading ? (
             <LimeSpinner />
           ) : (
             <>
-              {/* Nearby */}
               <div className="mt-6">
                 <SectionHead title="کسب‌وکارهای نزدیک شما" href="/nearby" />
                 {mobileBusinesses.length === 0 && (
@@ -131,8 +109,6 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
                 </div>
               </div>
 
-              {/* Most popular — last section on the Flutter home, directly below nearby.
-                  Flutter cards show ONLY image + name (no rating/comments/distance/category). */}
               <div className="mt-8">
                 <SectionHead title="محبوب‌ترین کسب‌وکارها" href="/popular" />
                 {mobilePopular.length > 0 && (
@@ -149,14 +125,10 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
             </>
           )}
 
-          {/* City sheet — Flutter measurements 2026-12-19: fills the body
-              minus ~20px under the header, radius 20, no drag handle;
-              search field with magnifier; rows 48px, selected row pale
-              purple #e5d8fb with a purple check; city level opens first,
-              back arrow (top-right) returns to the province list. */}
           {sheet && (
             <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={closeSheet}>
-              <div aria-hidden className={`absolute inset-x-0 bottom-[61px] top-14 bg-black/50 ${sheetClosing ? "backdrop-out" : "backdrop-in"}`} />
+              <div aria-hidden onClick={(e) => { e.stopPropagation(); closeSheet(); }}
+                className={`absolute inset-x-0 bottom-[61px] top-14 cursor-pointer bg-black/50 ${sheetClosing ? "backdrop-out" : "backdrop-in"}`} />
               <div className={`sheet relative mb-[61px] flex h-[calc(100dvh-137px)] w-full max-w-[410px] flex-col rounded-t-[20px] bg-white dark:bg-[#1c1c22] ${sheetClosing ? "sheet-out" : "sheet-in"}`} onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-2 px-2 pt-4">
                   {sheetLevel === "province" ? (
@@ -228,10 +200,8 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
         </div>
       </div>
 
-      {/* ================= Desktop (client design 01-home.png) ================= */}
       <div className="hidden lg:block">
         <div className="dwrap pb-4 pt-6">
-          {/* Search bar: search field right, city segment left. */}
           {cityMenu && (
             <button aria-hidden tabIndex={-1} onClick={() => setCityMenu(false)}
               className="fixed inset-0 z-10 cursor-default" />
@@ -263,7 +233,6 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
             </div>
           </form>
 
-          {/* Hero banner */}
           <section className="hero-bg mt-8 flex items-center overflow-hidden rounded-[20px] px-12 py-8">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/images/desktop/hero-illustration.png" alt=""
@@ -279,7 +248,6 @@ export default function HomeClient({ provinces, cities, topCategories, initialBu
             </div>
           </section>
 
-          {/* Categories: 8 real top categories + بیشتر */}
           <div className="mt-12 grid grid-cols-9 gap-5">
             {topCategories.slice(0, 8).map((c) => (
               <Link key={c.uuid} href={`/category/${c.uuid}`} className="group text-center">

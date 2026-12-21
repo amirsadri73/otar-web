@@ -126,16 +126,11 @@ export default function RegisterBusinessPage() {
     setSubmitting(false);
   }
 
-  // Desktop (design file): single category + subcategory selects, both wired
-  // into the same selectedCats state the mobile picker uses, so both UUIDs go
-  // out in the existing categoryUuids[] payload field.
   const mainCat = selectedCats.find((c) => !c.parentUuid);
   const subCat = selectedCats.find((c) => c.parentUuid && (!mainCat || c.parentUuid === mainCat.uuid));
   const pickMainCat = (uuid: string) => { const c = top.find((x) => x.uuid === uuid); setSelectedCats(c ? [c] : []); };
   const pickSubCat = (uuid: string) => { const sub = tree.find((x) => x.uuid === uuid); setSelectedCats(mainCat ? (sub ? [mainCat, sub] : [mainCat]) : (sub ? [sub] : [])); };
-  // Desktop step 1 main image = pictures[0] (API uses the first picture as thumbnail).
   const setMainPicture = (f: File | null) => { if (f) setPictures((pics) => pics.length ? [f, ...pics.slice(1)] : [f]); };
-  // Desktop «ثبت نهایی»: same docs/hours validation as confirmStep3, then existing submit().
   const finalSubmit = () => {
     const noDocs = docs.length === 0; const noHours = hours.length === 0;
     setFieldErr({ docs: noDocs, hours: noHours });
@@ -164,13 +159,10 @@ export default function RegisterBusinessPage() {
 
 
   return (<>
-    {/* ===== Desktop (lg) — client design file; same state/logic as mobile ===== */}
     <div className="hidden lg:block">
       <div className="dwrap py-10">
         <div className="grid grid-cols-[1.35fr_1fr] items-start gap-14">
-          {/* Form column (right in RTL) */}
           <div>
-            {/* Stepper — LTR as designed: 1 left … 3 right */}
             <div dir="ltr" className="relative mb-10 px-2">
               <span aria-hidden className="absolute inset-x-16 top-8 border-t-2 border-[#d9d9de] dark:border-[#2a2a32]" />
               <div className="relative flex justify-between">
@@ -229,7 +221,6 @@ export default function RegisterBusinessPage() {
                   {lat != null && lng != null && <p className="mt-2 text-xs text-gray-500" dir="ltr">موقعیت انتخاب‌شده: {lat.toFixed(6)}, {lng.toFixed(6)}</p>}
                 </div>
                 <input className="dfield" dir="ltr" placeholder="شماره تماس *" value={mobile} onChange={(e) => setMobile(e.target.value)} />
-                {/* Existing optional fields the design omits — kept so nothing is lost */}
                 <div className="grid grid-cols-2 gap-4">
                   <input className="dfield" dir="ltr" placeholder="شماره تلفن ثابت" value={landline} onChange={(e) => setLandline(e.target.value)} />
                   <input className="dfield" dir="ltr" placeholder="کد پستی (۱۰ رقم)" maxLength={10} value={postal} onChange={(e) => setPostal(e.target.value)} />
@@ -263,7 +254,6 @@ export default function RegisterBusinessPage() {
                   </div>
                 </div>
 
-                {/* Required by API/app, omitted in design — restyled to match */}
                 <div className={`rounded-[10px] border p-5 dark:border-[#2a2a32] ${fieldErr.docs ? "border-red-400" : "border-[#d9d9de]"}`}>
                   <div className="flex items-center justify-between">
                     <h2 className="font-extrabold">اسناد <span className="text-red-500">*</span></h2>
@@ -301,7 +291,6 @@ export default function RegisterBusinessPage() {
             )}
           </div>
 
-          {/* Tips column (left in RTL) */}
           <aside className="rounded-2xl border border-[#d9d9de] p-8 dark:border-[#2a2a32] dark:bg-[#1c1c22]">
             <h2 className="mb-4 text-xl font-extrabold">نکات مهم:</h2>
             <ul className="space-y-3 leading-8 text-gray-700 dark:text-gray-300">
@@ -323,10 +312,8 @@ export default function RegisterBusinessPage() {
       </div>
     </div>
 
-    {/* ===== Mobile (unchanged Flutter replica) ===== */}
     <div className="mx-auto max-w-[430px] lg:hidden">
       <h1 className="mb-4 text-xl font-extrabold">{step === 3 ? "تصاویر و تأیید نهایی" : "ثبت کسب‌وکار جدید"}</h1>
-      {/* Stepper — 3 circles, RTL: 1 right, 3 left; only current step purple */}
       <div className="mb-6 flex items-center justify-center gap-3" dir="rtl">
         {[1, 2, 3].map((n) => (
           <span key={n} className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-extrabold ${step === n ? "bg-[#7c3aed] text-white" : "bg-[#ececf1] text-gray-500"}`}>{toFaDigits(n)}</span>
@@ -429,7 +416,6 @@ export default function RegisterBusinessPage() {
 
     </div>
 
-    {/* Category picker sheet */}
       {catOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 lg:items-center" onClick={() => setCatOpen(false)}>
           <div className="sheet max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 lg:max-w-[560px] lg:rounded-3xl lg:dark:bg-[#1c1c22]" onClick={(e) => e.stopPropagation()}>
@@ -463,7 +449,6 @@ export default function RegisterBusinessPage() {
         </div>
       )}
 
-      {/* Document sheet */}
       {docSheet && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 lg:items-center" onClick={() => setDocSheet(false)}>
           <div className="sheet w-full max-w-[430px] space-y-3 rounded-t-3xl bg-white p-5 pb-8 lg:max-w-[560px] lg:rounded-3xl lg:dark:bg-[#1c1c22]" onClick={(e) => e.stopPropagation()}>
@@ -484,7 +469,6 @@ export default function RegisterBusinessPage() {
         </div>
       )}
 
-      {/* Working hours sheet */}
       {hoursSheet && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 lg:items-center" onClick={() => setHoursSheet(false)}>
           <div className="sheet w-full max-w-[430px] space-y-4 rounded-t-3xl bg-white p-5 pb-8 lg:max-w-[560px] lg:rounded-3xl lg:dark:bg-[#1c1c22]" onClick={(e) => e.stopPropagation()}>
@@ -510,13 +494,12 @@ export default function RegisterBusinessPage() {
         </div>
       )}
 
-      {/* Fullscreen map */}
       {mapOpen && (
         <FullMapPicker initial={lat != null && lng != null ? [lat, lng] : [35.0245, 50.3536]}
           onClose={() => setMapOpen(false)}
           onConfirm={(la, ln, addr) => {
             setLat(la); setLng(ln);
-            if (addr) setAddress(addr); // matches the Flutter app: reverse-geocoded address overwrites the typed address
+            if (addr) setAddress(addr);
             setMapOpen(false);
           }} />
       )}

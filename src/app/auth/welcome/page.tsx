@@ -3,22 +3,12 @@ import { BackChevron, SubPage } from "@/components/SubHeader";
 
 export const metadata = { title: "خوش آمدید | اتار" };
 
-// Flutter welcome/auth screen — the FIRST screen after tapping
-// «ورود / ثبت‌نام» in the profile (user's screenshot, 2026-12-06): white
-// page, PLAIN back chevron top-left (no circle), big centred bold
-// «خوش آمدید!», dark centred subtext «برای ادامه وارد شوید یا ثبت‌نام
-// کنید», tall purple «ثبت‌نام», tall white outlined «ورود», and the terms
-// line pinned to the bottom: «با ورود یا ثبت‌نام، قوانین و شرایط را
-// می‌پذیرید.» with «قوانین و شرایط» purple + underlined.
 export default function WelcomePage() {
   return (
     <>
-    {/* Mobile — Flutter replica, unchanged. */}
     <div className="lg:hidden">
     <SubPage>
       <div className="flex min-h-dvh flex-col">
-        {/* Back chevron at the top-LEFT (physical left — in this RTL row
-            that is justify-end), as in the app. */}
         <div className="flex justify-end pt-3">
           <BackChevron fallback="/profile" />
         </div>
@@ -37,7 +27,6 @@ export default function WelcomePage() {
     </SubPage>
     </div>
 
-    {/* Desktop — same centred style as login/signup design. */}
     <div className="hidden lg:block">
       <div className="mx-auto flex w-full max-w-[540px] flex-col items-center px-6 pb-24 pt-20 text-center">
         <h1 className="text-[30px] font-extrabold text-[#7c3aed]">خوش آمدید!</h1>

@@ -5,8 +5,6 @@ import { Business } from "@/lib/api";
 import { toFaDigits } from "@/lib/format";
 import { Icon, IconName } from "./icons";
 
-/** Placeholder used by the Flutter app when a business has no photo:
- *  lavender gradient with a large dark storefront icon in the centre. */
 export function BusinessImage({ b, className }: { b: Business; className?: string }) {
   const src = b.firstPicturePath || b.pictures?.[0]?.picturePath;
   if (src) return <img src={src} alt={b.title} className={className} loading="lazy" />;
@@ -28,8 +26,6 @@ export function Stars({ value, className }: { value?: number | null; className?:
   );
 }
 
-/** Business card — DELIBERATE FIX vs Flutter: the app's home cards showed only a
- *  storefront icon with no name/rating/distance. Here the card shows them. */
 export function BusinessCard({ b }: { b: Business }) {
   return (
     <Link href={`/business/${b.uuid}`} className="card block w-[240px] shrink-0 overflow-hidden rounded-2xl shadow-sm sm:w-auto">
@@ -59,10 +55,6 @@ export function SectionHead({ title, href }: { title: string; href?: string }) {
   );
 }
 
-/** Transient message (error/notice): dismissible toast pinned to the TOP
- *  of the page with a close (×) button — user request 2026-12-19, first
- *  applied on the business-detail page, now used app-wide so no error
- *  renders inline in the content. Same amber styling as that first toast. */
 export function TopToast({ message, onClose }: { message: string; onClose: () => void }) {
   if (!message) return null;
   return (
@@ -86,8 +78,6 @@ export function Banner({ children, tone = "error" }: { children: React.ReactNode
   );
 }
 
-/** Small white spinner shown inside a filled (purple) button while its
- *  request is in flight — replaces the old «در حال ...» label. */
 export function BtnSpinner({ className }: { className?: string }) {
   return (
     <span aria-hidden

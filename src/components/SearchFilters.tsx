@@ -20,19 +20,11 @@ export interface SearchFilterValues {
 
 export type ListSort = "nearest" | "newest";
 
-/** Distance shown under a result when a location is set (Flutter format:
- *  metres below 1 km, otherwise km with «/» as the decimal separator). */
 export function formatDistance(km: number) {
   if (km < 1) return `${toFaDigits(Math.round(km * 1000))} متر`;
   return `${toFaDigits(km.toFixed(2).replace(".", "/"))} کیلومتر`;
 }
 
-/**
- * Toggle switch, exactly as the Flutter app (user screenshot 2026-12-06):
- * ON = bright LIME track with the white knob slid to the LEFT; OFF = grey
- * track with the knob at the RIGHT. (The app is RTL, so its switch flips
- * the LTR convention.) ~54×32 track, ~28px knob.
- */
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
@@ -43,13 +35,6 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
   );
 }
 
-/**
- * Distance slider 1–50 km, exactly as the Flutter app (same screenshot):
- * minimum (۱ کیلومتر) at the RIGHT, maximum (۵۰ کیلومتر) at the LEFT,
- * a thin grey track whose filled part — from the right edge to the
- * thumb — is lime, and a solid lime thumb ~22px. Labels sit above the
- * track: «۱ کیلومتر» right, «۵۰ کیلومتر» left.
- */
 export function DistanceSlider({ value, onChange, disabled = false }: {
   value: number; onChange: (v: number) => void; disabled?: boolean;
 }) {
@@ -83,9 +68,6 @@ export function DistanceSlider({ value, onChange, disabled = false }: {
         }}
         className={`relative mt-1 flex h-7 touch-none items-center outline-none ${disabled ? "" : "cursor-pointer"}`}>
         <div className="relative h-[5px] w-full rounded-full bg-gray-200 dark:bg-[#2a2a32]">
-          {/* Filled part only exists while the toggle is ON (in-app
-              capture: with the toggle off the whole track stays grey and
-              the thumb is medium grey; on, both turn lime). */}
           {!disabled && <div className="absolute inset-y-0 right-0 rounded-full bg-[#84cc16]" style={{ width: `${pct}%` }} />}
         </div>
         <span className={`absolute h-5 w-5 rounded-full ${disabled ? "bg-gray-400" : "bg-[#84cc16]"}`}
@@ -95,12 +77,6 @@ export function DistanceSlider({ value, onChange, disabled = false }: {
   );
 }
 
-/**
- * Category dropdown. A native <select>'s popup menu is rendered by the
- * OS and does NOT align with the field (user report 2026-12-06), so this
- * is a custom dropdown: the panel opens directly under the field, at
- * exactly the field's width, like the app's dropdown.
- */
 export function CategorySelect({ options, value, onChange }: {
   options: Category[]; value: string; onChange: (v: string) => void;
 }) {
@@ -134,11 +110,6 @@ export function CategorySelect({ options, value, onChange }: {
   );
 }
 
-/**
- * Rating filter row, exactly as the Flutter app (same screenshot): four
- * equal white buttons with a light-grey border; right-to-left they read
- * 4+, 3+, 2+, 1+ — a BLACK filled star and the number in LATIN digits.
- */
 export function RatingRow({ rating, onChange }: { rating: number; onChange: (v: number) => void }) {
   return (
     <div className="grid grid-cols-4 gap-2">
@@ -155,13 +126,6 @@ export function RatingRow({ rating, onChange }: { rating: number; onChange: (v: 
   );
 }
 
-/**
- * Builds the /businesses query exactly like the Flutter app (from the Dart
- * bundle): categories[] (categoryUuid[eq] is silently ignored by the API),
- * picturesCount[gt], search, lat/long, distance[lte], orderBy. The API
- * ignores orderBy in every serialization, so ordering stays the API order —
- * same as the app.
- */
 export function buildBusinessParams(values: SearchFilterValues | null, sort: ListSort, extra: Record<string, string> = {}) {
   const params = new URLSearchParams({ perPage: "20", orderBy: sort === "nearest" ? "distance,asc" : "createdAt,desc" });
   for (const [k, v] of Object.entries(extra)) params.set(k, v);
@@ -179,18 +143,10 @@ export async function runBusinessSearch(values: SearchFilterValues | null, sort:
   const params = buildBusinessParams(values, sort, extra);
   const r = await apiClient<{ data: Business[] }>(`/businesses?${params.toString()}`);
   let list = r.data ?? [];
-  // The list API returns averageRating null for every business and
-  // averageRating[gte]=N answers HTTP 500, so the rating filter is applied
-  // client-side on the same display rating the cards show.
   if (values && values.rating > 0) list = list.filter((b) => (b.averageRating ?? (b.commentsCount ? 5 : 0)) >= values.rating);
   return list;
 }
 
-/**
- * The Flutter «جستجو» filter form (search, category, location, distance,
- * photo, rating) as a reusable hook — used by the category / nearby /
- * popular list pages' filter sheet. The search tab keeps its own copy.
- */
 export function useSearchFilters(initialCategory: string, onSubmit: (v: SearchFilterValues) => void) {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState(initialCategory);

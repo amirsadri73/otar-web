@@ -14,29 +14,16 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   business: Business; initialComments: CommentItem[]; totalComments: number;
 }) {
   const [tab, setTab] = useState<"info" | "reviews" | "gallery">("info");
-  // In the app, «امتیازدهی» and «نوشتن نظر» are separate FULL PAGES that
-  // replace the detail page (verified in-app 2026-12-06) — modelled here
-  // as views of this component.
   const [view, setView] = useState<"detail" | "rate" | "comment">("detail");
   const [openingRate, setOpeningRate] = useState(false);
   const [fav, setFav] = useState(!!b.isSaved);
   const [comments, setComments] = useState(initialComments);
   const [total] = useState(totalComments);
   const [commentText, setCommentText] = useState("");
-  // Comment replies (employer request 2026-12-19): the API supports
-  // parent_uuid on POST /businesses/{uuid}/comments/store and returns
-  // nested replies[]; the Flutter app has no reply UI yet.
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [replyBusy, setReplyBusy] = useState(false);
-  // The app's rating page opens with all 5 stars already filled — or,
-  // when the user has rated before, with THEIR rating (verified live
-  // 2026-12-07: after submitting 4, reopening showed 4 pre-filled).
   const [rating, setRating] = useState(5);
-  // The public API NEVER returns averageRating (always null, verified
-  // live) — the app reads the average from the authenticated
-  // GET /businesses/{uuid}/rating/average. That is also why guests see
-  // «امتیازی ثبت نشده» even on rated businesses (verified in-app).
   const [avg, setAvg] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,7 +31,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   const router = useRouter();
   const pics = b.pictures ?? [];
   const hero = b.firstPicturePath || pics[0]?.picturePath;
-  // Desktop (lg) variant state — the mobile tabs/views above are untouched.
   const [dtab, setDtab] = useState<"about" | "services" | "extra" | "reviews">("about");
   const [selPic, setSelPic] = useState(0);
   const [lightbox, setLightbox] = useState(false);
@@ -61,8 +47,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
 
   const needLogin = () => { if (!profile) { setMsg("برای ادامه وارد شوید یا ثبت‌نام کنید"); return true; } return false; };
 
-  /** Pull a plain number out of the rating endpoints' responses
-   *  ({data:{average|rating: n}}, {data: n}, …). */
   function ratingNumber(j: unknown): number | null {
     const d = (j as { data?: unknown })?.data ?? j;
     const raw = typeof d === "number" ? d
@@ -81,8 +65,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     } catch { setAvg(null); }
   }
 
-  // The average is authenticated data: fetch it once the profile is
-  // known. Guests never call it (the app shows them «امتیازی ثبت نشده»).
   useEffect(() => { if (profile) loadAverage(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [profile]);
 
   async function toggleFav() {
@@ -93,16 +75,9 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       else await apiClient(`/profile/businesses/${b.uuid}/favorite`, { method: "DELETE" });
     } catch { setFav(!next); setMsg("افزودن به علاقه‌مندی‌ها انجام نشد."); }
   }
-  // Tapping «امتیازدهی» in the app first spins inside the button, then
-  // opens the rating page. GUESTS (verified in-app 2026-12-06): neither
-  // page opens — both buttons redirect IMMEDIATELY and DIRECTLY to the
-  // LOGIN page («ورود»), with no message and no welcome screen first.
   async function openRate() {
     if (!profile) { router.push("/auth/login"); return; }
     setMsg(""); setOpeningRate(true);
-    // The spinner inside the button is the app fetching «امتیاز من»
-    // (GET /rating/me) before opening the page; the page then opens
-    // pre-filled with it, or with all 5 stars when never rated.
     try {
       const j = await apiClient<unknown>(`/businesses/${b.uuid}/rating/me`);
       setRating(ratingNumber(j) ?? 5);
@@ -117,8 +92,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     setBusy(true);
     try {
       await apiClient(`/businesses/${b.uuid}/rating`, { method: "POST", body: JSON.stringify({ rating }) });
-      // The app shows NO success message — it simply returns to the
-      // detail page (نظرات tab) with the header average updated.
       setView("detail"); setTab("reviews"); setDtab("reviews");
       loadAverage();
     } catch { setMsg("ثبت امتیاز انجام نشد."); }
@@ -129,10 +102,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     setBusy(true);
     try {
       await apiClient(`/businesses/${b.uuid}/comments/store`, { method: "POST", body: JSON.stringify({ content: commentText.trim() }) });
-      // No message in the app either: it returns to the نظرات tab with
-      // the new comment at the TOP («اکنون»). Refetch the list so the
-      // row matches the server exactly; the header count is NOT
-      // updated in-session in the app, so it is left untouched here.
       try {
         const r = await apiClient<{ data: CommentItem[] }>(`/businesses/${b.uuid}/comments?page=1&perPage=10`);
         if (r.data) setComments(r.data);
@@ -143,8 +112,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     } catch { setMsg("ذخیرهٔ نظر انجام نشد."); }
     setBusy(false);
   }
-  // Only the business owner may reply (server-enforced, verified
-  // 2026-12-19) — the «پاسخ» buttons render only for the owner.
   const isOwner = !!profile?.uuid && profile.uuid === b.userUuid;
   function openReply(uuid: string) {
     if (!profile) { router.push("/auth/login"); return; }
@@ -161,18 +128,17 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       try {
         const r = await apiClient<{ data: CommentItem[] }>(`/businesses/${b.uuid}/comments?page=1&perPage=10`);
         if (r.data) setComments(r.data);
-      } catch { /* keep current list */ }
+      } catch {  }
       setReplyText(""); setReplyTo(null);
     } catch (e) {
       let m = "ثبت پاسخ انجام نشد.";
-      try { const j = JSON.parse((e as Error).message); if (j.message) m = j.message; } catch { /* keep default */ }
+      try { const j = JSON.parse((e as Error).message); if (j.message) m = j.message; } catch {  }
       setMsg(m);
     }
     setReplyBusy(false);
   }
   const commenterName = (c: CommentItem) =>
     typeof c.user === "string" ? c.user : c.user?.firstname ?? c.user?.username ?? "کاربر";
-  // Inline reply form (shared by mobile/desktop rows).
   const replyForm = (parentUuid: string, desktop: boolean) => (
     <div className={desktop ? "mt-4 pr-[72px]" : "mt-3"}>
       <textarea
@@ -202,14 +168,8 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     try { await navigator.clipboard.writeText(url); setMsg("کپی شد"); } catch { setMsg(url); }
   };
 
-  // Errors show as a dismissible toast pinned to the TOP of the page
-  // (user request 2026-12-19), not inline in the content.
   const toast = <TopToast message={msg} onClose={() => setMsg("")} />;
 
-  // «امتیازدهی» page (in-app capture 2026-12-06): centred title, plain
-  // back chevron, hairline; small «امتیاز» label at the top-right, a row
-  // of 5 lime stars centred (all filled on open), one full-width purple
-  // «ثبت امتیاز». Nothing else on the page.
   if (view === "rate") {
     return (
       <>
@@ -219,9 +179,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         <div className="mx-auto max-w-[410px]">
           <ViewHeader title="امتیازدهی" onBack={() => { setMsg(""); setView("detail"); }} />
           <p className="mt-5 text-sm font-bold">امتیاز</p>
-          {/* The app's stars fill LEFT-TO-RIGHT (verified live 2026-12-07:
-              tapping the 2nd star from the left set 2), so this row is
-              LTR; unfilled stars are grey OUTLINES. */}
           <div dir="ltr" className="mt-5 flex items-center justify-center gap-2">
             {[1, 2, 3, 4, 5].map((i) => (
               <button key={i} onClick={() => setRating(i)} aria-label={`امتیاز ${i}`} disabled={busy}>
@@ -235,7 +192,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         </div>
       </div>
       </div>
-      {/* Desktop امتیازدهی: centred ~560px column, same state/logic. */}
       <div className="hidden lg:block">
         <div className="dwrap pb-24 pt-14">
           <div className="mx-auto max-w-[560px]">
@@ -266,9 +222,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     );
   }
 
-  // «نوشتن نظر» page (same capture): one large bordered text field,
-  // placeholder «نظر خود را بنویسید...», one full-width purple
-  // «ذخیرهٔ نظر» directly below it. Nothing else.
   if (view === "comment") {
     return (
       <>
@@ -287,7 +240,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         </div>
       </div>
       </div>
-      {/* Desktop نوشتن نظر: centred ~560px column, same state/logic. */}
       <div className="hidden lg:block">
         <div className="dwrap pb-24 pt-14">
           <div className="mx-auto max-w-[560px]">
@@ -318,9 +270,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
     {toast}
     <div className="lg:hidden">
     <div className="mx-auto max-w-[430px] lg:max-w-[720px]">
-      {/* Hero — full-bleed like the Flutter app (the page is a pushed
-          screen: no app bar / tab bar, see AppShell `bare`). White-circle
-          back chevron at the TOP-LEFT, heart at the TOP-RIGHT. */}
       <div className="relative -mx-4 overflow-hidden">
         {hero ? <img src={hero} alt={b.title} className="h-[259px] w-full object-cover" /> : <BusinessImage b={b} className="h-[259px] w-full" />}
         <button onClick={() => { if (window.history.length > 1) router.back(); else router.push("/"); }} aria-label="بازگشت" className="group absolute left-[15px] top-2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 transition-colors duration-200 hover:bg-white"><Icon name="chevron-left" className="h-[18px] w-[18px] text-[#2b2b2b] transition-transform duration-200 group-hover:scale-110" /></button>
@@ -333,11 +282,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       <div className="mt-[18px]">
         <h1 className="text-right text-xl font-bold text-[#2b2b2b] dark:text-gray-100">{b.title}</h1>
         {avg != null ? (
-          // Flutter (user screenshot 2026-12-06): LIME filled star first,
-          // then the rating in LATIN digits, then «(N) نظر» in grey. The
-          // value is the authenticated average (see loadAverage) — the
-          // public API's averageRating is always null, so it is never
-          // read from the business object and never defaulted.
           <p className="mt-3 flex items-center gap-[7px]">
             <Icon name="star" filled className="h-[15px] w-[15px] text-[#b8e740]" />
             <span className="text-sm font-bold text-[#2b2b2b] dark:text-gray-100">{avg.toFixed(1)}</span>
@@ -354,10 +298,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         {b.categories?.[0] && <p className="mt-2.5 text-sm text-[#6b6b6b]">{b.categories[0].name}</p>}
       </div>
 
-      {/* Actions — plain, icon above label, no button background. With a
-          phone number there are THREE (تماس rightmost); without one, the
-          two from the earlier capture. Each one tints its background and
-          grows its icon on hover. */}
       <div className="mt-10 flex items-start justify-between px-10">
         {(b.mobileNumber || b.landlineNumber) && (
           <a href={`tel:${b.mobileNumber ?? b.landlineNumber}`} className="group flex flex-col items-center gap-3 text-[13px] font-medium text-[#2b2b2b] dark:text-gray-100">
@@ -375,10 +315,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         </button>
       </div>
 
-      {/* Tabs — in the Flutter app اطلاعات is on the LEFT, نظرات centre,
-          گالری on the RIGHT, so this row is laid out LTR. The active tab's
-          text stays BLACK (bold); only its underline is purple, and one
-          shared bar SLIDES along the row (LTR: index 0 sits at the left). */}
       <div dir="ltr" className="relative mt-8 flex h-[50px] border-y border-[#e3e3e3] dark:border-[#2a2a32]">
         <span aria-hidden
           className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-1/3 bg-[#7c3aed] transition-transform duration-300 ease-out motion-reduce:transition-none"
@@ -391,12 +327,8 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         ))}
       </div>
 
-      {/* Keyed on the tab so the newly shown panel fades in, like the
-          bottom tab bar's pages. */}
       <div key={tab} className="page-enter">
       {tab === "info" && (
-        // Flutter card order (user screenshot 2026-12-06): بیوگرافی,
-        // اطلاعات تماس, آدرس, ساعات کاری, دسته‌بندی‌ها.
         <div className="mt-3.5 space-y-3 pb-4">
           {b.bio && (
             <InfoCard title="بیوگرافی" icon="info">
@@ -456,12 +388,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       )}
 
       {tab === "reviews" && (
-        // Flutter comments tab (in-app capture 2026-12-06): plain rows on
-        // white, NO cards and NO inline form. Grey avatar circle with the
-        // person icon at the right, name beside it, relative time at the
-        // far left; the text sits below, indented to under the name; a
-        // hairline runs BETWEEN comments only. Empty state is one centred
-        // line of text. The two actions live in the fixed bottom bar.
         <div className="pb-24">
           {comments.length === 0 && <p className="pt-3 text-center text-sm">هنوز نظری ثبت نشده است.</p>}
           <div className="divide-y divide-[#d5d5d5] dark:divide-[#2a2a32]">
@@ -496,7 +422,7 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
                           className="mt-1 pr-[50px] text-[13px] font-bold text-[#7c3aed]">
                           پاسخ
                         </button>)}
-                        
+
                       </div>
                     ))}
                   </div>
@@ -507,10 +433,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
         </div>
       )}
 
-      {/* Bottom action bar — only on the نظرات tab, pinned to the bottom
-          of the screen (in-app capture): white bar with a hairline on
-          top; «امتیازدهی» lime-filled and wider on the right, «نوشتن نظر»
-          white with a grey outline on the left, both ~48px, rounded ~12. */}
       {tab === "reviews" && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e3e3e3] bg-white dark:border-[#2a2a32] dark:bg-[#101014]">
           <div className="mx-auto flex h-[66px] max-w-[410px] gap-2.5 px-3 pb-2 pt-[9px]">
@@ -540,8 +462,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       )}
       </div>
 
-      {/* Gallery lightbox (mobile): tap a gallery image to enlarge;
-          swipe left/right to move between images. */}
       {lightbox && pics.length > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black"
           onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
@@ -576,12 +496,8 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
       </div>
     </div>
       </div>
-      {/* ================= Desktop (lg ≥1024px) — client design file
-          02-business-detail.png + comments.png. Same state/logic as the
-          mobile variant above; mobile markup is untouched. ================= */}
       <div className="hidden lg:block">
         <div className="dwrap pb-24 pt-10">
-          {/* Breadcrumb: صفحه اصلی > دسته‌بندی > نام کسب‌وکار */}
           <nav aria-label="مسیر" className="flex items-center gap-2 text-[15px] text-gray-600 dark:text-gray-300">
             <Link href="/" className="transition-colors hover:text-[#7c3aed]">صفحه اصلی</Link>
             {b.categories?.[0] && (
@@ -597,7 +513,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
           </nav>
 
           <div className="mt-9 grid grid-cols-[440px_1fr] items-start gap-10">
-            {/* Right column: info */}
             <div>
               <div className="flex items-start gap-4">
                 <h1 className="text-[28px] font-extrabold leading-snug">{b.title}</h1>
@@ -670,7 +585,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
               </div>
             </div>
 
-            {/* Left: gallery — big image + column of 3 thumbs */}
             <div className="flex h-[540px] gap-5">
               {galleryUrls.length > 1 && (
                 <div className="flex w-[230px] shrink-0 flex-col gap-5">
@@ -703,7 +617,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
             </div>
           </div>
 
-          {/* Tabs */}
           <div className="mt-14 flex gap-11 border-b border-[#e3e3e8] dark:border-[#2a2a32]">
             {([
               ["about", "درباره ما"],
@@ -829,8 +742,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
             {dtab === "reviews" && (
               <div>
                 <h2 className="text-[22px] font-extrabold">نظرات کاربران ({toFaDigits(total)})</h2>
-                {/* Summary — design's distribution bars are omitted: the API
-                    returns no rating distribution (only the average). */}
                 <div className="mt-8 flex items-start border-b border-[#e3e3e8] pb-10 dark:border-[#2a2a32]">
                   <div className="flex gap-4">
                     <button onClick={openRate} disabled={openingRate}
@@ -890,7 +801,7 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
                                 className="mt-1.5 pr-[56px] text-[14px] font-bold text-[#7c3aed] hover:underline">
                                 پاسخ
                               </button>)}
-                              
+
                             </div>
                           ))}
                         </div>
@@ -903,7 +814,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
           </div>
         </div>
 
-        {/* Lightbox */}
         {lightbox && galleryUrls.length > 0 && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85" onClick={() => setLightbox(false)}>
             <button aria-label="بستن" onClick={() => setLightbox(false)}
@@ -938,10 +848,6 @@ export default function BusinessDetail({ business: b, initialComments, totalComm
   );
 }
 
-/** Header of the امتیازدهی / نوشتن نظر sub-pages: same chrome as the
- *  app's pushed screens (centred bold title, plain back chevron at the
- *  top-left, hairline below), but the back button returns to the detail
- *  view instead of navigating. */
 function ViewHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <div className="relative -mx-4 flex items-center justify-center border-b border-[#ececf1] px-4 py-3.5 lg:-mx-6 lg:px-6 dark:border-[#2a2a32]">
@@ -953,9 +859,6 @@ function ViewHeader({ title, onBack }: { title: string; onBack: () => void }) {
   );
 }
 
-/** One grey info card, like the Flutter detail page (user screenshot
- *  2026-12-06): bright lime-green icon at the far RIGHT, bold title next
- *  to it, content below, right-aligned. */
 function InfoCard({ title, icon, children }: { title: string; icon: IconName; children: React.ReactNode }) {
   return (
     <section className="rounded-[14px] border border-[#ededed] bg-[#f7f7f7] p-4 dark:border-[#2a2a32] dark:bg-[#1e1e24]">
@@ -969,8 +872,6 @@ function InfoCard({ title, icon, children }: { title: string; icon: IconName; ch
 }
 
 
-/** daysOfWeek bitmask index for a date: bit 0 = Saturday … bit 6 = Friday
- *  (see daysLabel in format.ts). JS getDay(): Sunday=0 … Saturday=6. */
 function dayBitIndex(d: Date): number {
   return (d.getDay() + 1) % 7;
 }
@@ -980,8 +881,6 @@ function minutesOf(t: string): number {
   return (h || 0) * 60 + (m || 0);
 }
 
-/** The working-hours entry covering today (for the «ساعت کاری» row);
- *  falls back to the first entry when today is not listed. */
 function hoursForDay(
   hours: { daysOfWeek: number; openTime: string; closeTime: string }[],
   now: Date,
@@ -991,8 +890,6 @@ function hoursForDay(
   return hours.find((w) => w.daysOfWeek & bit) ?? hours[0];
 }
 
-/** «باز است» / «بسته است» from workingHours, incl. overnight ranges
- *  (close ≤ open means it closes after midnight). Null = no hours data. */
 function computeOpen(
   hours: { daysOfWeek: number; openTime: string; closeTime: string }[],
   now: Date,
@@ -1007,7 +904,6 @@ function computeOpen(
     if (close > open) {
       if ((w.daysOfWeek & todayBit) && mins >= open && mins < close) return true;
     } else {
-      // Overnight: opens today evening, or still open from yesterday.
       if ((w.daysOfWeek & todayBit) && mins >= open) return true;
       if ((w.daysOfWeek & yesterdayBit) && mins < close) return true;
     }

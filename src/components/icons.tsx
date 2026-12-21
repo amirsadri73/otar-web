@@ -1,15 +1,5 @@
 import React from "react";
 
-/**
- * ORIGINAL icon set from the Flutter app (assets/icons), converted
- * 1:1 from the SVG sources the user provided on 2026-12-06: same
- * paths, same viewBoxes, same stroke widths. Paint colours baked as
- * black/grey in the files are mapped to currentColor so icons follow
- * the text colour of their context, exactly like flutter_svg with a
- * colorFilter in the app. Only sun/moon/calendar/wallet have no asset
- * counterpart (the app uses Material icons for those) and stay
- * hand-drawn in the same style.
- */
 type IconDef = { viewBox: string; body: React.ReactNode };
 
 const ICONS = {
@@ -76,10 +66,6 @@ const ICONS = {
   "moon": { viewBox: "0 0 24 24", body: (<><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></>) },
   "calendar": { viewBox: "0 0 24 24", body: (<><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></>) },
   "wallet": { viewBox: "0 0 24 24", body: (<><path d="M20 7H4a2 2 0 0 1 0-4h14v4M4 7v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M16 14h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></>) },
-  // Hand-drawn (no asset counterpart; the app uses Material icons here):
-  // "category" = the triangle/circle/square shapes on the detail page,
-  // "contact" = the ID-card icon of «اطلاعات تماس», "smartphone" = the
-  // small handset-device glyph next to the mobile number.
   "category": { viewBox: "0 0 24 24", body: (<><path d="M7 3.5 10.8 10H3.2Z" fill="currentColor"/><circle cx="16.8" cy="6.8" r="3.4" fill="currentColor"/><rect x="3.4" y="13.4" width="6.8" height="6.8" fill="currentColor"/><path d="M14.2 13.4h3.4a3.4 3.4 0 0 1 0 6.8h-3.4z" fill="currentColor"/></>) },
   "contact": { viewBox: "0 0 24 24", body: (<><rect x="2.5" y="4.5" width="19" height="15" rx="2" stroke="currentColor" strokeWidth="2"/><circle cx="8.6" cy="10.8" r="2.1" stroke="currentColor" strokeWidth="1.8"/><path d="M5.4 16.6c.6-1.7 1.8-2.6 3.2-2.6s2.6.9 3.2 2.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M15 9.8h3.8M15 13.4h3.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></>) },
   "smartphone": { viewBox: "0 0 24 24", body: (<><rect x="7" y="2.5" width="10" height="19" rx="2" stroke="currentColor" strokeWidth="2"/><path d="M10.8 18.6h2.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></>) },
@@ -89,7 +75,6 @@ export type IconName = keyof typeof ICONS;
 
 export function Icon({ name, className, filled }: { name: IconName; className?: string; filled?: boolean }) {
   let def: IconDef = ICONS[name];
-  // Filled variants, as in the app: heart fills when saved, star fills when rated.
   if (filled && name === "heart") def = ICONS["heart-fill"];
   if (name === "star") def = filled ? ICONS["star"] : ICONS["star-outline"];
   return (

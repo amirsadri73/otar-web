@@ -4,10 +4,6 @@ import { Icon, IconName } from "@/components/icons";
 import { SubHeader, SubPage } from "@/components/SubHeader";
 import { StaticShell } from "@/components/desktop";
 
-// Flutter contact page (verified in-app 2026-12-05): plain white list, no
-// cards, no labels — each row is a LIME-GREEN icon at the right, the value
-// in black LTR text, and a copy icon at the far left. The Bale row's icon
-// is a lime-green circle with a white check.
 const ROWS: { icon: IconName | "bale"; value: string; href: string }[] = [
   { icon: "phone", value: "09184036679", href: "tel:09184036679" },
   { icon: "landline", value: "08642226771", href: "tel:08642226771" },
@@ -41,9 +37,6 @@ export default function ContactPage() {
       {copied && <p className="mt-2 text-center text-sm font-semibold text-[#16a34a]">کپی شد</p>}
     </SubPage>
     </div>
-    {/* Desktop (contact.png): big lime circles with white icons, value to
-        their left. The design's third row is a placeholder Tehran address;
-        the real page has no address, so the real rows are shown instead. */}
     <div className="hidden lg:block">
       <StaticShell title="تماس با ما" illustration="/images/desktop/contact.png">
         <div className="mx-auto mt-16 w-fit space-y-14">

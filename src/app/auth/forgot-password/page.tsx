@@ -5,7 +5,6 @@ import { apiClient } from "@/lib/api";
 import { BtnSpinner, TopToast } from "@/components/ui";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
 
-// Desktop (lg) field per client design: bold label above a .dfield input.
 function DField({ label, required, value, onChange, type = "text", placeholder, maxLength }: {
   label: string; required?: boolean; value: string; onChange: (v: string) => void;
   type?: string; placeholder?: string; maxLength?: number;
@@ -19,11 +18,6 @@ function DField({ label, required, value, onChange, type = "text", placeholder, 
   );
 }
 
-// Flutter forgot-password screen (verified in-app 2026-12-05): white page,
-// back chevron, centred title «بازیابی رمز عبور», one mobile field (phone
-// icon, «0/11» counter), purple «ارسال کد بازیابی», centred purple link
-// «بازگشت به صفحه ورود». The verify step then takes the code + new password
-// (API: {mobileNumber, otp, password, passwordConfirmation}).
 export default function ForgotPasswordPage() {
   const [mobile, setMobile] = useState("");
   const [code, setCode] = useState("");
@@ -53,7 +47,6 @@ export default function ForgotPasswordPage() {
 
   return (
     <>
-    {/* Mobile — Flutter replica, unchanged. */}
     <div className="lg:hidden">
     <SubPage>
       <SubHeader title="بازیابی رمز عبور" fallback="/auth/login" />
@@ -85,7 +78,6 @@ export default function ForgotPasswordPage() {
     </SubPage>
     </div>
 
-    {/* Desktop — same centred style as login/signup design. */}
     <div className="hidden lg:block">
       <div className="mx-auto w-full max-w-[540px] px-6 pb-24 pt-16">
         <h1 className="text-center text-[30px] font-extrabold text-[#7c3aed]">بازیابی رمز عبور</h1>

@@ -6,9 +6,6 @@ export const toFaDigits = (v: string | number | null | undefined): string => {
 };
 export const toEnDigits = (v: string): string => v.replace(/[۰-۹]/g, (d) => EN_DIGITS[FA_DIGITS.indexOf(d)]);
 
-/** daysOfWeek from the API is a bitmask. Verified: 31 = Sat–Wed, 127 = all 7 days.
- *  Bit 1 = Saturday, 2 = Sunday, 4 = Monday, 8 = Tuesday, 16 = Wednesday,
- *  32 = Thursday, 64 = Friday. */
 export const WEEKDAYS_FA = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
 export function daysFromBitmask(mask: number): string[] {
   return WEEKDAYS_FA.filter((_, i) => mask & (1 << i));
@@ -27,8 +24,6 @@ export const shortTime = (t?: string | null): string => (t ? t.slice(0, 5) : "")
 export function timeAgoFa(iso?: string | null): string {
   if (!iso) return "";
   const diff = Date.now() - new Date(iso).getTime();
-  // Flutter scale (verified in-app 2026-12-06): «اکنون» for a just-posted
-  // comment, then «۴ دقیقه پیش», hours, days.
   if (diff < 60_000) return "اکنون";
   const m = Math.floor(diff / 60_000);
   if (m < 60) return `${toFaDigits(m)} دقیقه پیش`;

@@ -8,16 +8,6 @@ import { Icon } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { HomeCard } from "@/components/desktop";
 
-// Desktop design favorites.png: «علاقه مندی ها» title, 5-col HomeCards
-// with a trash button that removes the favorite. Endpoint verified from
-// the Flutter bundle's own parser (2026-12-12): GET /profile/favorites
-// ?page=N → { data: [{ business: {...} }], meta: {currentPage,lastPage,
-// perPage,total}, links }. All pages are loaded. On error only, falls
-// back to the authenticated businesses list filtered by isSaved.
-// Removal: DELETE /profile/businesses/{uuid}/favorite (optimistic,
-// restored on error). Guests get a login prompt.
-// Mobile: simple list in the app style (new route, no Flutter screen
-// captured for it).
 type FavItem = Business & { business?: Business };
 
 function parseFavorites(raw: unknown): Business[] {
@@ -79,7 +69,6 @@ export default function FavoritesPage() {
 
   return (
     <>
-      {/* ---------- Mobile ---------- */}
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="علاقه‌مندی‌ها" />
@@ -109,7 +98,6 @@ export default function FavoritesPage() {
         </SubPage>
       </div>
 
-      {/* ---------- Desktop (favorites.png) ---------- */}
       <div className="hidden lg:block">
         <div className="dwrap pb-20 pt-12">
           <h1 className="mb-8 text-[26px] font-extrabold">علاقه مندی ها</h1>

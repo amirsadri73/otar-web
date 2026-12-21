@@ -2,9 +2,6 @@ import Link from "next/link";
 
 export const metadata = { title: "صفحه موردنظر پیدا نشد | اتار" };
 
-// 404 from the client design file (404.png): lavender splash illustration,
-// bold heading, grey subtext, purple «بازگشت به صفحه اصلی» over an outline
-// «جستجوی مجدد». Mobile is a simple centred version of the same layout.
 export default function NotFound() {
   return (
     <>
