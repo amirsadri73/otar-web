@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getBusinesses, getCategoriesTree } from "@/lib/api";
 import { Icon } from "@/components/icons";
+import { BackChevron } from "@/components/SubHeader";
 import { toFaDigits } from "@/lib/format";
 import CategoriesDesktop from "./CategoriesDesktop";
 
@@ -24,7 +25,10 @@ export default async function CategoriesPage() {
     <>
       <div className="lg:hidden">
         <div className="mx-auto max-w-[430px] lg:max-w-none">
-          <h1 className="mb-4 text-xl font-extrabold">دسته‌بندی‌ها</h1>
+          <div className="relative mb-4 flex items-center justify-center">
+            <div className="absolute left-0"><BackChevron fallback="/" /></div>
+            <h1 className="text-xl font-extrabold">دسته‌بندی‌ها</h1>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {top.map((c) => (
               <div key={c.uuid} className="card rounded-2xl p-4 shadow-sm">

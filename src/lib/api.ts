@@ -127,14 +127,12 @@ export async function apiClient<T>(path: string, init: RequestInit = {}): Promis
 }
 
 export async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
-  const key = process.env.NEXT_PUBLIC_NESHAN_API_KEY;
   try {
-    if (key) {
-      const r = await fetch(`https://api.neshan.org/v5/reverse?lat=${lat}&lng=${lng}`, { headers: { "Api-Key": key } });
-      if (r.ok) { const j = await r.json(); return j.formatted_address ?? null; }
-    }
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=fa`, { headers: { Accept: "application/json" } });
-    if (r.ok) { const j = await r.json(); return j.display_name ?? null; }
-  } catch {  }
-  return null;
+    const res = await fetch(`/api/geo/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`, { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => null)) as { address?: string | null } | null;
+    return data?.address ?? null;
+  } catch {
+    return null;
+  }
 }

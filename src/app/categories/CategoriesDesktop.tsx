@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { CircleBackButton } from "@/components/SubHeader";
 import { toFaDigits } from "@/lib/format";
 
 export interface DesktopCategory {
@@ -17,7 +18,10 @@ export default function CategoriesDesktop({ categories }: { categories: DesktopC
 
   return (
     <div className="dwrap pb-4 pt-12">
-      <h1 className="text-[30px] font-extrabold">دسته بندی ها</h1>
+      <div className="flex items-center gap-4">
+        <CircleBackButton fallback="/" />
+        <h1 className="text-[30px] font-extrabold">دسته بندی ها</h1>
+      </div>
       <p className="mt-2.5 text-[15px] text-gray-600 dark:text-gray-300">
         دسته بندی مورد نظر خود را انتخاب کنید
       </p>

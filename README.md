@@ -21,14 +21,21 @@ npm start
 
 ## متغیرهای محیطی
 
-فقط یک متغیر اختیاری هست:
+فایل `.env.example` را به `.env.local` کپی کنید و کلیدها را بگذارید:
 
 ```bash
 # .env.local
-NEXT_PUBLIC_NESHAN_API_KEY=
+NESHAN_API_KEY=
+NEXT_PUBLIC_NESHAN_WEB_API_KEY=
 ```
 
-اگر کلید نشان نباشد، آدرس معکوس روی نقشه از OpenStreetMap گرفته می‌شود.
+- `NESHAN_API_KEY`: کلید سرویس نشان برای تبدیل مختصات به آدرس. فقط در سرور استفاده
+  می‌شود و به مرورگر فرستاده نمی‌شود. اگر خالی باشد یا نشان جواب ندهد، آدرس از
+  Nominatim (OpenStreetMap) گرفته می‌شود.
+- `NEXT_PUBLIC_NESHAN_WEB_API_KEY`: کلید «نقشه وب» نشان (با `web.` شروع می‌شود)
+  برای نمایش تایل‌های نقشه. کلید سرویس نشان برای تایل‌های نقشه کار نمی‌کند. اگر
+  این کلید نباشد یا بارگذاری تایل‌ها با نشان شکست بخورد، نقشه با تایل‌های
+  OpenStreetMap نمایش داده می‌شود.
 
 ## ساختار
 
@@ -58,8 +65,10 @@ public/             فونت‌ها و تصاویر
   `POST /auth/signup/verify` بدنه‌ی `{mobileNumber, otp}` و
   `POST /auth/forgot-password/verify` بدنه‌ی
   `{mobileNumber, otp, password, passwordConfirmation}` می‌خواهد.
-- **نقشه:** انتخاب‌گر مکان با Leaflet و کاشی‌های OpenStreetMap کار می‌کند.
-  آدرس معکوس اول با Neshan و در نبود کلید با Nominatim گرفته می‌شود.
+- **نقشه:** انتخاب‌گر مکان اول با کیت Leaflet نشان (کلید نقشه وب) تایل‌ها را
+  نشان می‌دهد و اگر نشان در دسترس نباشد یا تایلی بارگذاری نشود، خودکار به
+  OpenStreetMap برمی‌گردد. آدرس معکوس هم اول با Neshan و در صورت خطا با Nominatim
+  گرفته می‌شود؛ این درخواست از مسیر `/api/geo/reverse` و سمت سرور انجام می‌شود.
 
 ## طراحی
 

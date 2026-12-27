@@ -2,31 +2,34 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import { reverseGeocode } from "@/lib/api";
+import { mountMap, type LeafletMap } from "@/lib/leaflet-map";
 import { Icon } from "./icons";
 
 const SAVEH: [number, number] = [35.0245, 50.3536];
 
 export function MiniMap({ lat, lng, onOpen }: { lat: number | null; lng: number | null; onOpen: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const hasLocation = lat != null && lng != null;
   useEffect(() => {
-    let map: import("leaflet").Map | null = null;
     let cancelled = false;
+    let removeMap: (() => void) | null = null;
+    const center: [number, number] = lat != null && lng != null ? [lat, lng] : SAVEH;
     (async () => {
-      const L = (await import("leaflet")).default;
-      if (cancelled || !ref.current) return;
-      map = L.map(ref.current, { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: false }).setView(lat && lng ? [lat, lng] : SAVEH, 14);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
-      const pin = L.divIcon({ className: "", html: `<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${lat && lng ? "#7c3aed" : "#16a34a"};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`, iconSize: [26, 26], iconAnchor: [13, 26] });
-      L.marker(lat && lng ? [lat, lng] : SAVEH, { icon: pin, interactive: false }).addTo(map);
-      setTimeout(() => map?.invalidateSize(), 100);
-    })();
-    return () => { cancelled = true; map?.remove(); };
+      if (!ref.current) return;
+      const { L, map } = await mountMap(ref.current, center, 14, { scrollWheelZoom: false });
+      if (cancelled) { map.remove(); return; }
+      removeMap = () => map.remove();
+      const pin = L.divIcon({ className: "", html: `<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${hasLocation ? "#7c3aed" : "#16a34a"};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`, iconSize: [26, 26], iconAnchor: [13, 26] });
+      L.marker(center, { icon: pin, interactive: false }).addTo(map);
+      setTimeout(() => map.invalidateSize(), 100);
+    })().catch(() => {});
+    return () => { cancelled = true; removeMap?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lat, lng]);
   return (
     <div className="relative h-[110px] cursor-pointer overflow-hidden rounded-2xl" onClick={onOpen}>
       <div ref={ref} className="h-full w-full" />
-      <span className="absolute left-2 top-2 rounded-full bg-white/90 p-1.5 shadow"><Icon name="grid" className="h-4 w-4 text-gray-500" /></span>
+      <span className="absolute left-2 top-2 z-[500] rounded-full bg-white/90 p-1.5 shadow"><Icon name="grid" className="h-4 w-4 text-gray-500" /></span>
     </div>
   );
 }
@@ -35,32 +38,33 @@ export function FullMapPicker({ initial, onConfirm, onClose }: {
   initial: [number, number]; onConfirm: (lat: number, lng: number, address: string | null) => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<import("leaflet").Map | null>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
   const [center, setCenter] = useState<[number, number]>(initial);
   const [address, setAddress] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    let seq = 0;
     (async () => {
-      const L = (await import("leaflet")).default;
-      if (cancelled || !ref.current) return;
-      const map = L.map(ref.current, { zoomControl: false, attributionControl: false }).setView(initial, 15);
+      if (!ref.current) return;
+      const { L, map } = await mountMap(ref.current, initial, 15);
+      if (cancelled) { map.remove(); return; }
       mapRef.current = map;
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap © Neshan" }).addTo(map);
       const pin = L.divIcon({ className: "", html: `<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#7c3aed;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)"></div>`, iconSize: [34, 34], iconAnchor: [17, 34] });
       const marker = L.marker(initial, { icon: pin, interactive: false }).addTo(map);
       map.on("move", () => { const c = map.getCenter(); marker.setLatLng(c); setCenter([c.lat, c.lng]); });
       map.on("moveend", async () => {
         const c = map.getCenter();
-        const a = await reverseGeocode(c.lat, c.lng);
-        setAddress(a);
+        const current = ++seq;
+        const a = await reverseGeocode(c.lat, c.lng).catch(() => null);
+        if (!cancelled && current === seq) setAddress(a);
       });
-      const a = await reverseGeocode(initial[0], initial[1]);
-      setAddress(a);
+      const current = ++seq;
+      reverseGeocode(initial[0], initial[1]).then((a) => { if (!cancelled && current === seq) setAddress(a); }).catch(() => {});
       setTimeout(() => map.invalidateSize(), 100);
-    })();
-    return () => { cancelled = true; mapRef.current?.remove(); mapRef.current = null; };
+    })().catch(() => {});
+    return () => { cancelled = true; if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

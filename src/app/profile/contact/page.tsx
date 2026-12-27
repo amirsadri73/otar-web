@@ -8,7 +8,7 @@ const ROWS: { icon: IconName | "bale"; value: string; href: string }[] = [
   { icon: "phone", value: "09184036679", href: "tel:09184036679" },
   { icon: "landline", value: "08642226771", href: "tel:08642226771" },
   { icon: "laptop", value: "info@otarapp.ir", href: "mailto:info@otarapp.ir" },
-  { icon: "bale", value: "@otarapp", href: "https://web.bale.ai/chat/search?uid=1578383517" },
+  { icon: "bale", value: "@otarapp", href: "https://ble.ir/otarapp" },
 ];
 
 export default function ContactPage() {

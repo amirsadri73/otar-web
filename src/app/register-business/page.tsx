@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons";
 import { Banner, TopToast } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { FullMapPicker, MiniMap } from "@/components/MapPicker";
-import { LimeSpinner } from "@/components/SubHeader";
+import { BackChevron, CircleBackButton, LimeSpinner } from "@/components/SubHeader";
 
 interface Doc { title: string; description: string; file: File | null }
 interface Hours { days: number[]; open: string; close: string }
@@ -161,6 +161,10 @@ export default function RegisterBusinessPage() {
   return (<>
     <div className="hidden lg:block">
       <div className="dwrap py-10">
+        <div className="mb-7 flex items-center gap-3">
+          <CircleBackButton fallback="/profile" />
+          <h1 className="text-2xl font-extrabold">ثبت کسب‌وکار جدید</h1>
+        </div>
         <div className="grid grid-cols-[1.35fr_1fr] items-start gap-14">
           <div>
             <div dir="ltr" className="relative mb-10 px-2">
@@ -313,7 +317,10 @@ export default function RegisterBusinessPage() {
     </div>
 
     <div className="mx-auto max-w-[430px] lg:hidden">
-      <h1 className="mb-4 text-xl font-extrabold">{step === 3 ? "تصاویر و تأیید نهایی" : "ثبت کسب‌وکار جدید"}</h1>
+      <div className="relative mb-4 flex items-center justify-center">
+        <div className="absolute left-0"><BackChevron fallback="/profile" /></div>
+        <h1 className="text-xl font-extrabold">{step === 3 ? "تصاویر و تأیید نهایی" : "ثبت کسب‌وکار جدید"}</h1>
+      </div>
       <div className="mb-6 flex items-center justify-center gap-3" dir="rtl">
         {[1, 2, 3].map((n) => (
           <span key={n} className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-extrabold ${step === n ? "bg-[#7c3aed] text-white" : "bg-[#ececf1] text-gray-500"}`}>{toFaDigits(n)}</span>
