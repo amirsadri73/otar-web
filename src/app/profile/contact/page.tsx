@@ -23,7 +23,7 @@ export default function ContactPage() {
         {ROWS.map((r) => (
           <div key={r.value} className="flex items-center gap-3 py-3.5">
             {r.icon === "bale" ? (
-              <Icon name="bale" className="h-8 w-8 shrink-0 text-[#84cc16]" />
+              <Icon name="bale" className="h-6 w-6 shrink-0 text-[#84cc16]" />
             ) : (
               <Icon name={r.icon} className="h-7 w-7 shrink-0 text-[#84cc16]" />
             )}

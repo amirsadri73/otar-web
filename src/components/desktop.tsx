@@ -121,7 +121,7 @@ export function DesktopFooter() {
       <div className="flex items-center justify-center gap-6 pb-8 text-[#7c3aed]">
         <a href="https://www.instagram.com/OtarGroup" target="_blank" rel="noreferrer" aria-label="اینستاگرام"><Icon name="instagram" className="h-6 w-6" /></a>
         <a href="https://www.linkedin.com/company/otargroup" target="_blank" rel="noreferrer" aria-label="لینکدین"><Icon name="linkedin" className="h-6 w-6" /></a>
-        <a href="https://ble.ir/otarapp" target="_blank" rel="noreferrer" aria-label="بله"><Icon name="bale" className="h-7 w-7" /></a>
+        <a href="https://ble.ir/otarapp" target="_blank" rel="noreferrer" aria-label="بله"><Icon name="bale" className="h-5 w-5" /></a>
         <a href="https://otarapp.ir" target="_blank" rel="noreferrer" aria-label="تلگرام"><Icon name="telegram" className="h-6 w-6" /></a>
       </div>
     </footer>
