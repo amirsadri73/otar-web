@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { apiClient, saveTokens } from "@/lib/api";
+import { apiClient } from "@/lib/api";
 import { BtnSpinner, TopToast } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
@@ -26,7 +26,7 @@ export default function LoginPage() {
   const [mobile, setMobile] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [sent, setSent] = useState(false);
   const [sessionId, setSessionId] = useState("");
   const [err, setErr] = useState("");
@@ -34,21 +34,16 @@ export default function LoginPage() {
   const router = useRouter();
   const { refreshProfile } = useAuth();
 
-  const storeTokens = (j: Record<string, unknown>) => {
-    const d = (j.data ?? j) as Record<string, string>;
-    if (!d.accessToken) throw new Error("توکن دریافت نشد");
-    saveTokens({ accessToken: d.accessToken, refreshToken: d.refreshToken ?? "" });
-  };
+  const keep = { "X-Otar-Remember": "1" };
 
   async function sendCode() {
     setErr("");
     if (!/^09\d{9}$/.test(mobile.trim())) { setErr("شماره موبایل باید با ۰۹ شروع شده و ۱۱ رقم باشد"); return; }
     setBusy(true);
     try {
-      const j = await apiClient<Record<string, unknown>>("/auth/login/mobile", { method: "POST", body: JSON.stringify({ mobileNumber: mobile.trim() }) });
+      const j = await apiClient<Record<string, unknown>>("/auth/login/mobile", { method: "POST", headers: keep, body: JSON.stringify({ mobileNumber: mobile.trim() }) });
       const d = (j.data ?? j) as Record<string, string>;
-      if (d.accessToken) { storeTokens(j); await refreshProfile(); router.push("/profile"); return; }
-      if (!d.sessionId) throw new Error("sessionId دریافت نشد");
+      if (!d.sessionId) { await refreshProfile(); router.push("/profile"); return; }
       setSessionId(d.sessionId); setSent(true);
     } catch { setErr("ارسال کد انجام نشد. دوباره تلاش کنید."); }
     setBusy(false);
@@ -56,16 +51,20 @@ export default function LoginPage() {
   async function verifyCode() {
     setErr(""); setBusy(true);
     try {
-      const j = await apiClient<Record<string, unknown>>("/auth/login/verify", { method: "POST", body: JSON.stringify({ sessionId, otp: code.trim() }) });
-      storeTokens(j); await refreshProfile(); router.push("/profile");
+      await apiClient<Record<string, unknown>>("/auth/login/verify", { method: "POST", headers: keep, body: JSON.stringify({ sessionId, otp: code.trim() }) });
+      await refreshProfile(); router.push("/profile");
     } catch { setErr("کد تأیید نامعتبر"); }
     setBusy(false);
   }
   async function loginPassword() {
     setErr(""); setBusy(true);
     try {
-      const j = await apiClient<Record<string, unknown>>("/auth/login", { method: "POST", body: JSON.stringify({ mobileNumber: username.trim(), password }) });
-      storeTokens(j); await refreshProfile(); router.push("/profile");
+      await apiClient<Record<string, unknown>>("/auth/login", {
+        method: "POST",
+        headers: remember ? keep : {},
+        body: JSON.stringify({ mobileNumber: username.trim(), password }),
+      });
+      await refreshProfile(); router.push("/profile");
     } catch { setErr("نام کاربری یا رمز عبور نادرست است"); }
     setBusy(false);
   }

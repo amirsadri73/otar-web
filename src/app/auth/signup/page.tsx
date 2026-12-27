@@ -2,11 +2,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { apiClient, saveTokens } from "@/lib/api";
+import { apiClient } from "@/lib/api";
 import { BtnSpinner, TopToast } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { useAuth } from "@/components/providers";
 import { AuthField, SubHeader, SubPage } from "@/components/SubHeader";
+import JalaliDatePicker from "@/components/JalaliDatePicker";
 
 function DField({ label, required, value, onChange, type = "text", placeholder, maxLength, className }: {
   label: string; required?: boolean; value: string; onChange: (v: string) => void;
@@ -56,9 +57,12 @@ export default function SignupPage() {
   async function verify() {
     setErr(""); setBusy(true);
     try {
-      const j = await apiClient<Record<string, unknown>>("/auth/signup/verify", { method: "POST", body: JSON.stringify({ mobileNumber: mobile.trim(), otp: code.trim() }) });
-      const d = (j.data ?? j) as Record<string, string>;
-      if (d.accessToken) { saveTokens({ accessToken: d.accessToken, refreshToken: d.refreshToken ?? "" }); await refreshProfile(); }
+      await apiClient<Record<string, unknown>>("/auth/signup/verify", {
+        method: "POST",
+        headers: { "X-Otar-Remember": "1" },
+        body: JSON.stringify({ mobileNumber: mobile.trim(), otp: code.trim() }),
+      });
+      await refreshProfile();
       router.push("/profile");
     } catch { setErr("کد تأیید نامعتبر"); }
     setBusy(false);
@@ -89,11 +93,8 @@ export default function SignupPage() {
         <AuthField icon="user" placeholder="کد ملی" value={nationalCode} onChange={(v) => setNationalCode(v.replace(/[^\d]/g, ""))} maxLength={10} dir="ltr" />
         <div>
           <h3 className="mb-2 text-right text-[15px] font-bold">تاریخ تولد</h3>
-          <div className="relative">
-            <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)}
-              className="w-full rounded-xl border border-gray-300 bg-gray-100 py-3.5 pl-4 pr-11 text-[15px] outline-none focus:border-[#7c3aed] dark:border-[#3a3a42] dark:bg-[#1c1c22]" />
-            <Icon name="calendar" className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-          </div>
+          <JalaliDatePicker value={birthDate} onChange={setBirthDate} placeholder="تاریخ تولد"
+            inputClassName="w-full rounded-xl border border-gray-300 bg-gray-100 px-4 py-3.5 text-[15px] focus:border-[#7c3aed] dark:border-[#3a3a42] dark:bg-[#1c1c22]" />
         </div>
         <AuthField icon="eye-off" placeholder="رمز عبور" value={password} onChange={setPassword} type="password" filled />
         <AuthField icon="lock" placeholder="تأیید رمز عبور" value={passwordConfirmation} onChange={setPasswordConfirmation} type="password" />
@@ -125,7 +126,10 @@ export default function SignupPage() {
             </div>
             <DField label="کد ملی" required value={nationalCode} maxLength={10}
               onChange={(v) => setNationalCode(v.replace(/[^\d]/g, ""))} />
-            <DField label="تاریخ تولد" type="date" placeholder="" value={birthDate} onChange={setBirthDate} className="col-span-2" />
+            <div className="col-span-2">
+              <label className="dlabel">تاریخ تولد</label>
+              <JalaliDatePicker value={birthDate} onChange={setBirthDate} inputClassName="dfield" />
+            </div>
             <DField label="رمز عبور" required type="password" value={password} onChange={setPassword} />
             <DField label="تأیید رمز عبور" required type="password" value={passwordConfirmation} onChange={setPasswordConfirmation} />
             {sent && (

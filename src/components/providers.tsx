@@ -1,6 +1,6 @@
 "use client";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiClient, clearTokens, ProfileData, readTokens } from "@/lib/api";
+import { apiClient, ProfileData } from "@/lib/api";
 
 interface AuthCtx {
   profile: ProfileData | null;
@@ -15,7 +15,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const refreshProfile = useCallback(async () => {
-    if (!readTokens()) { setProfile(null); setLoading(false); return; }
     try {
       const r = await apiClient<{ data: ProfileData }>("/profile");
       const d = (r.data ?? (r as unknown as ProfileData)) as ProfileData;
@@ -29,10 +28,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch { setProfile(null); }
     setLoading(false);
   }, []);
-  useEffect(() => { refreshProfile(); }, [refreshProfile]);
+  useEffect(() => {
+    try { localStorage.removeItem("otar_tokens"); } catch {}
+    refreshProfile();
+  }, [refreshProfile]);
   const logout = useCallback(() => {
-    apiClient("/auth/logout", { method: "POST" }).catch(() => {});
-    clearTokens(); setProfile(null); window.location.href = "/";
+    setProfile(null);
+    apiClient("/auth/logout", { method: "POST" }).catch(() => {}).finally(() => { window.location.href = "/"; });
   }, []);
   return <Ctx.Provider value={{ profile, loading, refreshProfile, logout }}>{children}</Ctx.Provider>;
 }

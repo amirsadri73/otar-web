@@ -7,6 +7,7 @@ import { Icon, IconName } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { Toggle } from "@/components/SearchFilters";
 import { ProfileSidebar, profileSidebarItems } from "@/components/desktop";
+import JalaliDatePicker from "@/components/JalaliDatePicker";
 
 function FloatField({ label, icon, value, onChange, dir, maxLength }: {
   label: string; icon: IconName; value: string;
@@ -63,6 +64,7 @@ export default function EditProfilePage() {
       <div className="hidden lg:block"><LimeSpinner /></div>
     </>
   );
+  const setBirthDate = (v: string) => setForm((f) => ({ ...f, birthDate: v }));
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const fullName = [form.firstname, form.lastname].filter(Boolean).join(" ");
   const setFullName = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -111,11 +113,8 @@ export default function EditProfilePage() {
             <FloatField label="کد ملی" icon="user" value={form.nationalCode} onChange={set("nationalCode")} dir="ltr" maxLength={10} />
             <div>
               <h3 className="mb-2 text-right text-[15px] font-bold">تاریخ تولد</h3>
-              <div className="relative">
-                <input type="date" value={form.birthDate} onChange={set("birthDate")}
-                  className="w-full rounded-xl border border-gray-300 bg-gray-100 py-3.5 pl-4 pr-11 text-[15px] outline-none focus:border-[#7c3aed] dark:border-[#3a3a42] dark:bg-[#1c1c22]" />
-                <Icon name="calendar" className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-              </div>
+              <JalaliDatePicker value={form.birthDate} onChange={setBirthDate} placeholder="تاریخ تولد"
+                inputClassName="w-full rounded-xl border border-gray-300 bg-gray-100 px-4 py-3.5 text-[15px] focus:border-[#7c3aed] dark:border-[#3a3a42] dark:bg-[#1c1c22]" />
             </div>
             <div className="flex items-center justify-between pt-1">
               <span className="text-[15px] font-bold">تغییر رمز عبور</span>
@@ -146,7 +145,10 @@ export default function EditProfilePage() {
               </div>
               <DField label="نام کاربری" value={form.username} onChange={set("username")} />
               <DField label="کد ملی" value={form.nationalCode} onChange={set("nationalCode")} dir="ltr" maxLength={10} />
-              <DField label="تاریخ تولد" type="date" value={form.birthDate} onChange={set("birthDate")} />
+              <div>
+                <label className="dlabel">تاریخ تولد</label>
+                <JalaliDatePicker value={form.birthDate} onChange={setBirthDate} inputClassName="dfield" />
+              </div>
               <div className="flex items-center justify-between pt-1">
                 <span className="text-[15px] font-bold">تغییر رمز عبور</span>
                 <Toggle on={changePass} onChange={setChangePass} label="تغییر رمز عبور" />

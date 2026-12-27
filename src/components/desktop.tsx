@@ -85,13 +85,11 @@ export function DesktopHeader() {
 }
 
 export function DesktopFooter() {
-  const [email, setEmail] = useState("");
-  const [done, setDone] = useState(false);
   const col = "space-y-3.5 text-[14px] text-gray-600 dark:text-gray-300";
   const head = "mb-5 text-[16px] font-extrabold text-[#7c3aed]";
   return (
     <footer className="footer-bg mt-20 hidden lg:block">
-      <div className="dwrap grid grid-cols-[1.2fr_.8fr_.8fr_1.6fr] gap-10 py-14">
+      <div className="dwrap grid grid-cols-[1.4fr_.8fr_.8fr] gap-10 py-14">
         <div>
           <div className="flex items-center gap-3">
             <PinLogo className="h-14 w-14 rounded-2xl object-cover" />
@@ -118,22 +116,6 @@ export function DesktopFooter() {
             <li><Link href="/profile/contact" className="hover:text-[#7c3aed]">تماس با ما</Link></li>
             <li><Link href="/profile/about" className="hover:text-[#7c3aed]">درباره ما</Link></li>
           </ul>
-        </div>
-        <div>
-          <h4 className={head}>خبرنامه</h4>
-          <p className="text-[14px] text-gray-600 dark:text-gray-300">با عضویت در خبرنامه ازجدیدترین کسب و کارها باخبر شوید.</p>
-          {done ? (
-            <p className="mt-5 flex items-center gap-2 font-bold text-[#4d7c0f] dark:text-[#a3e635]">
-              <Icon name="check-circle" className="h-5 w-5" /> عضویت شما ثبت شد.
-            </p>
-          ) : (
-            <form className="mt-5 flex gap-3" onSubmit={(e) => { e.preventDefault(); if (email.trim()) setDone(true); }}>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-                placeholder="ایمیل خود را وارد کنید"
-                className="h-[52px] flex-1 rounded-[10px] border border-gray-400/60 bg-transparent px-4 text-[15px] outline-none placeholder:text-gray-500 focus:border-[#7c3aed]" />
-              <button type="submit" className="btn-purple-d shrink-0 !px-9">عضویت</button>
-            </form>
-          )}
         </div>
       </div>
       <div className="flex items-center justify-center gap-6 pb-8 text-[#7c3aed]">

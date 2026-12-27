@@ -105,40 +105,19 @@ export const getBusinessComments = (uuid: string, page = 1, perPage = 10) =>
   fetchJson<Paged<CommentItem>>(`/businesses/${uuid}/comments?page=${page}&perPage=${perPage}`);
 
 const BROWSER_API_BASE = "/api/otar";
-export interface Tokens { accessToken: string; refreshToken: string }
-const TOKEN_KEY = "otar_tokens";
-export function readTokens(): Tokens | null {
-  if (typeof window === "undefined") return null;
-  try { const raw = localStorage.getItem(TOKEN_KEY); return raw ? (JSON.parse(raw) as Tokens) : null; } catch { return null; }
-}
-export function saveTokens(t: Tokens) { localStorage.setItem(TOKEN_KEY, JSON.stringify(t)); }
-export function clearTokens() { localStorage.removeItem(TOKEN_KEY); }
 
-export async function apiClient<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
-  const tokens = readTokens();
+export async function apiClient<T>(path: string, init: RequestInit = {}): Promise<T> {
   const installationId = getInstallationId();
   const res = await fetch(`${BROWSER_API_BASE}${path}`, {
     ...init,
+    credentials: "same-origin",
     headers: {
       Accept: "application/json",
       ...(installationId ? { "X-Installation-Id": installationId } : {}),
       ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
-      ...(tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {}),
       ...(init.headers || {}),
     },
   });
-  if (res.status === 401 && retry && tokens?.refreshToken) {
-    const r = await fetch(`${BROWSER_API_BASE}/auth/refresh`, {
-      method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken: tokens.refreshToken }),
-    });
-    if (r.ok) {
-      const j = await r.json();
-      const next: Tokens = { accessToken: j.data?.accessToken ?? j.accessToken, refreshToken: j.data?.refreshToken ?? tokens.refreshToken };
-      if (next.accessToken) { saveTokens(next); return apiClient<T>(path, init, false); }
-    }
-    clearTokens();
-  }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(text || `خطا ${res.status}`);

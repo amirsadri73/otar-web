@@ -8,6 +8,7 @@ import { Icon, IconName } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { Toggle } from "@/components/SearchFilters";
 import { ProfileSidebar, settingsSidebarItems } from "@/components/desktop";
+import JalaliDatePicker from "@/components/JalaliDatePicker";
 
 const ROWS: { href: string; icon: IconName; title: string }[] = [
   { href: "/profile/settings/devices", icon: "laptop", title: "مدیریت دستگاه‌ها" },
@@ -49,6 +50,7 @@ export default function SettingsPage() {
     });
   }, [profile]);
 
+  const setBirthDate = (v: string) => setForm((f) => ({ ...f, birthDate: v }));
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const fullName = [form.firstname, form.lastname].filter(Boolean).join(" ");
   const setFullName = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -122,7 +124,10 @@ export default function SettingsPage() {
                   </div>
                   <DField label="نام کاربری" value={form.username} onChange={set("username")} />
                   <DField label="کد ملی" value={form.nationalCode} onChange={set("nationalCode")} dir="ltr" maxLength={10} />
-                  <DField label="تاریخ تولد" type="date" value={form.birthDate} onChange={set("birthDate")} />
+                  <div>
+                    <label className="dlabel">تاریخ تولد</label>
+                    <JalaliDatePicker value={form.birthDate} onChange={setBirthDate} inputClassName="dfield" />
+                  </div>
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[15px] font-bold">تغییر رمز عبور</span>
                     <Toggle on={changePass} onChange={setChangePass} label="تغییر رمز عبور" />

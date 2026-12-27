@@ -46,8 +46,12 @@ public/             فونت‌ها و تصاویر
 
 چند نکته که موقع کار با این API لازم می‌شود:
 
-- **توکن‌ها:** `accessToken` و `refreshToken` در `localStorage` ذخیره می‌شوند و
-  روی ۴۰۱ به‌طور خودکار با `POST /auth/refresh` تازه می‌شوند.
+- **نشست کاربر:** توکن‌ها در کوکی‌های `HttpOnly` نگه داشته می‌شوند و کد سمت
+  مرورگر به آن‌ها دسترسی ندارد. پروکسی `src/app/api/otar/[...path]/route.ts`
+  توکن دسترسی را از کوکی می‌خواند و روی ۴۰۱ آن را با `POST /auth/refresh` تازه
+  می‌کند و درخواست را دوباره می‌فرستد. با تیک «مرا به خاطر بسپار» کوکی ۳۰ روز
+  می‌ماند؛ بدون آن کوکی نشستی است و با بستن مرورگر پاک می‌شود. با خروج، کوکی‌ها
+  پاک می‌شوند.
 - **OTP:** `POST /auth/login/mobile` جواب
   `{status: "verification_required", data: {sessionId, target, expiresAt}}`
   می‌دهد و `POST /auth/login/verify` بدنه‌ی `{sessionId, otp}` می‌خواهد.
