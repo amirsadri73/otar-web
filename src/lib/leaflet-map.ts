@@ -116,27 +116,42 @@ async function mountNeshan(host: HTMLElement, center: [number, number], zoom: nu
 
   const tilesOk = await new Promise<boolean>((resolve) => {
     let settled = false;
-    let errors = 0;
+    let good = 0;
+    let observer: MutationObserver | null = null;
     const finish = (ok: boolean) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
-      map.off("tileload", onLoad);
-      map.off("tileerror", onError);
+      observer?.disconnect();
       resolve(ok);
     };
-    const timer = window.setTimeout(() => finish(false), NESHAN_TILE_TIMEOUT_MS);
-    const onLoad = (event: LeafletTypes.TileEvent) => {
-      const tile = event.tile as HTMLImageElement | undefined;
-      if (tile?.src?.includes("tile-empty.png")) finish(false);
-      else finish(true);
+    const pending = () =>
+      Array.from(host.querySelectorAll<HTMLImageElement>("img.leaflet-tile")).some(
+        (img) => img.src && !img.complete,
+      );
+    const inspect = (img: HTMLImageElement) => {
+      if (img.dataset.neshanTileWatch === "1") return;
+      img.dataset.neshanTileWatch = "1";
+      const check = () => {
+        if (img.src.includes("tile-empty.png")) finish(false);
+        else if (img.naturalWidth > 0) {
+          good += 1;
+          finish(true);
+        } else if (!pending() && good === 0) finish(false);
+      };
+      img.addEventListener("load", check, { once: true });
+      img.addEventListener("error", () => {
+        if (!pending() && good === 0) finish(false);
+      }, { once: true });
+      if (img.complete) check();
     };
-    const onError = () => {
-      errors += 1;
-      if (errors >= 2) finish(false);
+    const scan = () => {
+      host.querySelectorAll<HTMLImageElement>("img.leaflet-tile").forEach(inspect);
     };
-    map.on("tileload", onLoad);
-    map.on("tileerror", onError);
+    const timer = window.setTimeout(() => finish(good > 0), NESHAN_TILE_TIMEOUT_MS);
+    observer = new MutationObserver(scan);
+    observer.observe(host, { childList: true, subtree: true });
+    scan();
   });
 
   if (!tilesOk) {
