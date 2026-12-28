@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, IconName } from "./icons";
+import { translateText, useLang } from "@/lib/i18n";
 
 export function SubPage({ children }: { children: React.ReactNode }) {
   return (
@@ -18,6 +19,7 @@ export function SubHeader({ title, circled = false, fallback = "/profile", actio
   action?: React.ReactNode;
 }) {
   const router = useRouter();
+  const { lang } = useLang();
   const back = () => { if (window.history.length > 1) router.back(); else router.push(fallback); };
   return (
     <div className="relative -mx-4 flex items-center justify-center border-b border-[#ececf1] px-4 py-3.5 lg:-mx-6 lg:px-6 dark:border-[#2a2a32]">
@@ -25,7 +27,7 @@ export function SubHeader({ title, circled = false, fallback = "/profile", actio
         className={`absolute left-4 flex h-9 w-9 items-center justify-center lg:left-6 ${circled ? "rounded-full bg-gray-100 dark:bg-[#2a2a32]" : ""}`}>
         <Icon name="chevron-left" className="h-6 w-6" />
       </button>
-      <h1 className="text-[17px] font-extrabold">{title}</h1>
+      <h1 className="text-[17px] font-extrabold">{translateText(lang, title)}</h1>
       {action}
     </div>
   );

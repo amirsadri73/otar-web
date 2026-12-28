@@ -1,5 +1,5 @@
 import { SubHeader, SubPage } from "@/components/SubHeader";
-import { StaticShell } from "@/components/desktop";
+import { ProfileDesktop } from "@/components/desktop";
 
 export const metadata = { title: "سیاست حفظ حریم خصوصی | اتار" };
 
@@ -32,8 +32,8 @@ export default function PrivacyPage() {
     </SubPage>
     </div>
     <div className="hidden lg:block">
-      <StaticShell title="حریم خصوصی" illustration="/images/desktop/privacy.png">
-        <div className="mx-auto mt-14 max-w-3xl space-y-7 text-[16px] leading-8 text-gray-700 dark:text-gray-300">
+      <ProfileDesktop title="حریم خصوصی" active="حریم خصوصی">
+        <div className="max-w-3xl space-y-7 text-[16px] leading-8 text-gray-700 dark:text-gray-300">
           <p>نحوه جمع‌آوری، استفاده، نگهداری و حفاظت از اطلاعات کاربران در سیاست حریم خصوصی اتار توضیح داده شده است. استفاده از اتار به معنی پذیرش قوانین مربوط به حریم خصوصی نیز خواهد بود.</p>
           {SECTIONS.map(([t, b]) => (
             <div key={t}>
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
             </div>
           ))}
         </div>
-      </StaticShell>
+      </ProfileDesktop>
     </div>
     </>
   );

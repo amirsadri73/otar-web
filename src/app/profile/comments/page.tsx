@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { timeAgoFa } from "@/lib/format";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { ProfileSidebar, profileSidebarItems } from "@/components/desktop";
+import { useLang } from "@/lib/i18n";
 
 interface MyComment {
   uuid: string;
@@ -35,6 +36,7 @@ function parseComments(raw: unknown): MyComment[] {
 
 export default function MyCommentsPage() {
   const { profile, loading, logout } = useAuth();
+  const { t } = useLang();
   const [items, setItems] = useState<MyComment[] | null>(null);
 
   useEffect(() => {
@@ -67,14 +69,14 @@ export default function MyCommentsPage() {
 
   const guest = (
     <p className="py-14 text-center text-sm text-gray-500 lg:text-[15px]">
-      برای مشاهده نظراتتان <Link href="/auth/login" className="font-bold text-[#7c3aed]">وارد شوید</Link>
+      {t("برای مشاهده نظراتتان", "To see your reviews,")} <Link href="/auth/login" className="font-bold text-[#7c3aed]">{t("وارد شوید", "log in")}</Link>
     </p>
   );
   const empty = (
     <div className="flex flex-col items-center pt-16 text-center">
-      <Icon name="heart" className="h-24 w-24 text-gray-300" />
-      <p className="mt-6 text-lg font-extrabold">هنوز نظری ثبت نکرده‌اید</p>
-      <p className="mt-2 text-sm leading-7 text-gray-500">نظراتی که برای کسب‌وکارها ثبت کنید اینجا نمایش داده می‌شوند.</p>
+      <Icon name="support" className="h-24 w-24 text-gray-300" />
+      <p className="mt-6 text-lg font-extrabold">{t("هنوز نظری ثبت نکرده‌اید", "No reviews yet")}</p>
+      <p className="mt-2 text-sm leading-7 text-gray-500">{t("نظراتی که برای کسب‌وکارها ثبت کنید اینجا نمایش داده می‌شوند.", "Reviews you post for businesses appear here.")}</p>
     </div>
   );
   const state = loading || (profile && items === null) ? "loading"
@@ -85,7 +87,7 @@ export default function MyCommentsPage() {
     <>
       <div className="lg:hidden">
         <SubPage>
-          <SubHeader title="نظرات من" />
+          <SubHeader title={t("نظرات من", "My Reviews")} />
           {state === "loading" ? <LimeSpinner />
           : state === "guest" ? guest
           : state === "empty" ? empty
@@ -116,7 +118,7 @@ export default function MyCommentsPage() {
         <div className="dwrap grid grid-cols-[300px_1fr] items-start gap-10 pb-20 pt-12">
           <ProfileSidebar title="پروفایل کاربری" items={profileSidebarItems(logout)} active="نظرات من" />
           <div>
-            <h1 className="mb-8 text-[26px] font-extrabold">نظرات من</h1>
+            <h1 className="mb-8 text-[26px] font-extrabold">{t("نظرات من", "My Reviews")}</h1>
             {state === "loading" ? <LimeSpinner />
             : state === "guest" ? guest
             : state === "empty" ? empty

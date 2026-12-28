@@ -1,5 +1,5 @@
 import { SubHeader, SubPage } from "@/components/SubHeader";
-import { StaticShell } from "@/components/desktop";
+import { ProfileDesktop } from "@/components/desktop";
 
 export const metadata = { title: "درباره ما | اتار" };
 
@@ -34,12 +34,12 @@ export default function AboutPage() {
     </SubPage>
     </div>
     <div className="hidden lg:block">
-      <StaticShell title="درباره ما" illustration="/images/desktop/about.png">
-        <p className="mt-8 text-center text-[24px] font-semibold">بهترین کسب‌وکارها، نزدیک شما</p>
-        <div className="mx-auto mt-12 max-w-[1060px] space-y-2 text-center text-[21px] font-semibold leading-[2] dark:text-gray-100">
+      <ProfileDesktop title="درباره ما" active="درباره ما">
+        <p className="text-center text-[24px] font-semibold">بهترین کسب‌وکارها، نزدیک شما</p>
+        <div className="mx-auto mt-10 max-w-[1060px] space-y-2 text-center text-[19px] font-semibold leading-[2] dark:text-gray-100">
           {DESKTOP_PARAS.map((p, i) => <p key={i}>{p}</p>)}
         </div>
-      </StaticShell>
+      </ProfileDesktop>
     </div>
     </>
   );

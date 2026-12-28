@@ -6,7 +6,8 @@ import { BusinessImage } from "@/components/ui";
 import { useAuth } from "@/components/providers";
 import { Icon } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
-import { HomeCard } from "@/components/desktop";
+import { HomeCard, ProfileDesktop } from "@/components/desktop";
+import { useLang } from "@/lib/i18n";
 
 type FavItem = Business & { business?: Business };
 
@@ -20,6 +21,7 @@ function parseFavorites(raw: unknown): Business[] {
 
 export default function FavoritesPage() {
   const { profile, loading } = useAuth();
+  const { t } = useLang();
   const [items, setItems] = useState<Business[] | null>(null);
 
   useEffect(() => {
@@ -56,14 +58,14 @@ export default function FavoritesPage() {
 
   const guest = (
     <p className="py-14 text-center text-sm text-gray-500 lg:text-[15px]">
-      برای مشاهده علاقه‌مندی‌ها <Link href="/auth/login" className="font-bold text-[#7c3aed]">وارد شوید</Link>
+      {t("برای مشاهده علاقه‌مندی‌ها", "To see your favorites,")} <Link href="/auth/login" className="font-bold text-[#7c3aed]">{t("وارد شوید", "log in")}</Link>
     </p>
   );
   const empty = (
     <div className="flex flex-col items-center pt-16 text-center">
       <Icon name="heart" className="h-24 w-24 text-gray-300" />
-      <p className="mt-6 text-lg font-extrabold">هنوز علاقه‌مندی‌ای ندارید</p>
-      <p className="mt-2 text-sm leading-7 text-gray-500">با زدن قلب روی هر کسب‌وکار، آن را اینجا ذخیره کنید.</p>
+      <p className="mt-6 text-lg font-extrabold">{t("هنوز علاقه‌مندی‌ای ندارید", "No favorites yet")}</p>
+      <p className="mt-2 text-sm leading-7 text-gray-500">{t("با زدن قلب روی هر کسب‌وکار، آن را اینجا ذخیره کنید.", "Tap the heart on a business to save it here.")}</p>
     </div>
   );
 
@@ -71,7 +73,7 @@ export default function FavoritesPage() {
     <>
       <div className="lg:hidden">
         <SubPage>
-          <SubHeader title="علاقه‌مندی‌ها" />
+          <SubHeader title={t("علاقه‌مندی‌ها", "Favorites")} />
           {loading || (profile && items === null) ? (
             <LimeSpinner />
           ) : !profile ? guest
@@ -99,20 +101,19 @@ export default function FavoritesPage() {
       </div>
 
       <div className="hidden lg:block">
-        <div className="dwrap pb-20 pt-12">
-          <h1 className="mb-8 text-[26px] font-extrabold">علاقه مندی ها</h1>
+        <ProfileDesktop title={t("علاقه مندی ها", "Favorites")} active="علاقه مندی ها">
           {loading || (profile && items === null) ? (
             <LimeSpinner />
           ) : !profile ? guest
           : (items ?? []).length === 0 ? empty
           : (
-            <div className="grid grid-cols-5 gap-5">
+            <div className="grid grid-cols-3 gap-5">
               {(items ?? []).map((b) => (
                 <HomeCard key={b.uuid} b={b} trash={() => remove(b.uuid)} />
               ))}
             </div>
           )}
-        </div>
+        </ProfileDesktop>
       </div>
     </>
   );

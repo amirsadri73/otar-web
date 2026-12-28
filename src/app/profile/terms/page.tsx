@@ -1,5 +1,5 @@
 import { SubHeader, SubPage } from "@/components/SubHeader";
-import { StaticShell } from "@/components/desktop";
+import { ProfileDesktop } from "@/components/desktop";
 
 export const metadata = { title: "قوانین و شرایط | اتار" };
 
@@ -41,8 +41,8 @@ export default function TermsPage() {
     </SubPage>
     </div>
     <div className="hidden lg:block">
-      <StaticShell title="قوانین و مقررات" illustration="/images/desktop/terms.png">
-        <div className="mx-auto mt-14 max-w-3xl space-y-7 text-[16px] leading-8 text-gray-700 dark:text-gray-300">
+      <ProfileDesktop title="قوانین و شرایط" active="قوانین و شرایط">
+        <div className="max-w-3xl space-y-7 text-[16px] leading-8 text-gray-700 dark:text-gray-300">
           <p>به اتار خوش آمدید: اتار بستری برای معرفی و جستجوی کسب‌وکارها و خدمات است. استفاده از خدمات اتار به معنی مطالعه و پذیرش قوانین و شرایط زیر است.</p>
           {SECTIONS.map(([t, b]) => (
             <div key={t}>
@@ -51,7 +51,7 @@ export default function TermsPage() {
             </div>
           ))}
         </div>
-      </StaticShell>
+      </ProfileDesktop>
     </div>
     </>
   );

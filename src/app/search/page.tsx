@@ -59,9 +59,8 @@ function SearchInner() {
   const [rating, setRating] = useState(0);
   const [banner, setBanner] = useState("");
   const [city, setCity] = useState(SAVEH_UUID);
-  const [dKm, setDKm] = useState(10);
+  const [dKm, setDKm] = useState(50);
   const [onlineOrder, setOnlineOrder] = useState(true);
-  const [open24, setOpen24] = useState(false);
   const [dPanelOpen, setDPanelOpen] = useState(true);
   const [dCityOpen, setDCityOpen] = useState(false);
   const [dSortOpen, setDSortOpen] = useState(false);
@@ -120,7 +119,7 @@ function SearchInner() {
   function dClearAll() {
     setQ(""); setCategory(""); setLoc(null); setDistanceOn(false); setDistanceKm(1);
     setPhotoOn(false); setRating(0); setBanner("");
-    setCity(SAVEH_UUID); setDKm(10); setOnlineOrder(true); setOpen24(false);
+    setCity(SAVEH_UUID); setDKm(50); setOnlineOrder(true);
     runSearch({ q: "", category: "", loc: null, photoOn: false, rating: 0, distanceOn: false, city: SAVEH_UUID });
   }
 
@@ -133,7 +132,7 @@ function SearchInner() {
     setDistanceOn(on);
   }
 
-  const dApply = () => runSearch({ distanceKm: dKm, distanceOn: dKm < 10 });
+  const dApply = () => runSearch({ distanceKm: dKm, distanceOn: dKm < 50 });
 
   function useMyLocation() {
     if (!navigator.geolocation) { setMapOpen(true); return; }
@@ -343,7 +342,7 @@ function SearchInner() {
                   <div className={panelCls}>
                     {CITIES.map((c) => (
                       <button key={c.uuid} type="button" className={optionCls(city === c.uuid)}
-                        onClick={() => { setCity(c.uuid); setDCityOpen(false); runSearch({ city: c.uuid, distanceKm: dKm, distanceOn: dKm < 10 }); }}>
+                        onClick={() => { setCity(c.uuid); setDCityOpen(false); runSearch({ city: c.uuid, distanceKm: dKm, distanceOn: dKm < 50 }); }}>
                         <span>{c.name}</span>
                         {city === c.uuid && <Icon name="check" className="h-5 w-5 text-[#7c3aed]" />}
                       </button>
@@ -459,24 +458,9 @@ function SearchInner() {
                     </div>
                   </div>
 
-                  <div>
-                    <h4 className="dlabel">سایر فیلترها</h4>
-                    <div className="space-y-3">
-                      <button type="button" onClick={() => setPhotoOn(!photoOn)} aria-pressed={photoOn}
-                        className={`flex h-[52px] w-full items-center justify-between rounded-[10px] border px-4 text-[15px] transition-colors ${photoOn
-                          ? "border-[1.5px] border-[#7c3aed] bg-[#f5f3ff] font-bold text-[#7c3aed] dark:bg-[#241b3a]"
-                          : "border-[#d9d9de] hover:border-[#b9b9c4] dark:border-[#3a3a42]"}`}>
-                        <span>دارای عکس</span>
-                        <Icon name={photoOn ? "check" : "chevron-left"} className="h-5 w-5 shrink-0" />
-                      </button>
-                      <button type="button" onClick={() => setOpen24(!open24)} aria-pressed={open24}
-                        className={`flex h-[52px] w-full items-center justify-between rounded-[10px] border px-4 text-[15px] transition-colors ${open24
-                          ? "border-[1.5px] border-[#7c3aed] bg-[#f5f3ff] font-bold text-[#7c3aed] dark:bg-[#241b3a]"
-                          : "border-[#d9d9de] hover:border-[#b9b9c4] dark:border-[#3a3a42]"}`}>
-                        <span>فعالیت 24 ساعته</span>
-                        <Icon name={open24 ? "check" : "chevron-left"} className="h-5 w-5 shrink-0" />
-                      </button>
-                    </div>
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[15px] font-bold">دارای عکس</h4>
+                    <PurpleToggle on={photoOn} onChange={setPhotoOn} label="دارای عکس" />
                   </div>
 
                   <button type="button" onClick={dApply} disabled={loading}
@@ -558,12 +542,12 @@ function PurpleToggle({ on, onChange, label }: { on: boolean; onChange: (v: bool
 
 function DDistanceSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const pct = ((value - 1) / 9) * 100;
+  const pct = ((value - 1) / 49) * 100;
   function setFromClientX(x: number) {
     const el = ref.current; if (!el) return;
     const r = el.getBoundingClientRect();
-    const frac = Math.min(1, Math.max(0, (x - r.left) / r.width));
-    onChange(Math.round(1 + frac * 9));
+    const frac = Math.min(1, Math.max(0, (r.right - x) / r.width));
+    onChange(Math.round(1 + frac * 49));
   }
   function onPointerDown(e: React.PointerEvent) {
     setFromClientX(e.clientX);
@@ -573,24 +557,24 @@ function DDistanceSlider({ value, onChange }: { value: number; onChange: (v: num
     window.addEventListener("pointerup", up);
   }
   return (
-    <div dir="ltr">
+    <div>
       <div className="flex items-center justify-between text-[13px] text-gray-500">
         <span>1 km</span>
-        <span>10 km</span>
+        <span>50 km</span>
       </div>
-      <div ref={ref} role="slider" aria-label="فاصله" aria-valuemin={1} aria-valuemax={10} aria-valuenow={value}
+      <div ref={ref} role="slider" aria-label="فاصله" aria-valuemin={1} aria-valuemax={50} aria-valuenow={value}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onKeyDown={(e) => {
-          if (e.key === "ArrowRight") onChange(Math.min(10, value + 1));
-          if (e.key === "ArrowLeft") onChange(Math.max(1, value - 1));
+          if (e.key === "ArrowLeft") onChange(Math.min(50, value + 1));
+          if (e.key === "ArrowRight") onChange(Math.max(1, value - 1));
         }}
         className="relative mt-1 flex h-7 cursor-pointer touch-none items-center outline-none">
         <div className="relative h-[5px] w-full rounded-full bg-gray-200 dark:bg-[#2a2a32]">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-[#a3d635]" style={{ width: `${pct}%` }} />
+          <div className="absolute inset-y-0 right-0 rounded-full bg-[#a3d635]" style={{ width: `${pct}%` }} />
         </div>
         <span className="absolute top-1/2 h-[22px] w-[22px] -translate-y-1/2 rounded-full bg-[#a3d635] shadow"
-          style={{ left: `calc(${pct}% - 11px)` }} />
+          style={{ right: `calc(${pct}% - 11px)` }} />
       </div>
     </div>
   );

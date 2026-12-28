@@ -8,6 +8,7 @@ import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { Toggle } from "@/components/SearchFilters";
 import { ProfileSidebar, profileSidebarItems } from "@/components/desktop";
 import JalaliDatePicker from "@/components/JalaliDatePicker";
+import { useLang } from "@/lib/i18n";
 
 function FloatField({ label, icon, value, onChange, dir, maxLength }: {
   label: string; icon: IconName; value: string;
@@ -37,6 +38,7 @@ function DField({ label, required, ...props }: {
 
 export default function EditProfilePage() {
   const { profile, refreshProfile, logout } = useAuth();
+  const { t } = useLang();
   const [form, setForm] = useState({ username: "", firstname: "", lastname: "", mobileNumber: "", nationalCode: "", birthDate: "", email: "", bio: "" });
   const [changePass, setChangePass] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -130,10 +132,10 @@ export default function EditProfilePage() {
 
       <div className="hidden lg:block">
         <div className="dwrap grid grid-cols-[300px_1fr_300px] items-start gap-10 pb-20 pt-12">
-          <ProfileSidebar title="پروفایل کاربری" items={profileSidebarItems(logout)} active="" />
+          <ProfileSidebar title="پروفایل کاربری" items={profileSidebarItems(logout)} active="اطلاعات حساب کاربری" />
 
           <div>
-            <h1 className="mb-7 text-[26px] font-extrabold">ویرایش پروفایل</h1>
+            <h1 className="mb-7 text-[26px] font-extrabold">{t("ویرایش پروفایل", "Edit Profile")}</h1>
             <div className="space-y-5">
               <DField label="نام و نام خانوادگی" required value={fullName} onChange={setFullName} />
               <DField label="شماره موبایل" required value={form.mobileNumber} onChange={set("mobileNumber")} dir="ltr" maxLength={11} />

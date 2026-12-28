@@ -6,6 +6,7 @@ import { Icon } from "./icons";
 import { Logo } from "./ui";
 import { getTheme, setTheme } from "./providers";
 import { DesktopFooter, DesktopHeader } from "./desktop";
+import { useLang } from "@/lib/i18n";
 
 const NAV = [
   { href: "/", label: "خانه", icon: "home" as const },
@@ -15,6 +16,7 @@ const NAV = [
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { t } = useLang();
   const [dark, setDark] = useState(false);
   const hideNav = pathname.startsWith("/auth") || pathname.startsWith("/register-business");
   const bare = hideNav || pathname === "/notifications" || pathname.startsWith("/business/") || (pathname.startsWith("/profile/") && pathname !== "/profile");
@@ -35,14 +37,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {!bare && (
       <header className="sticky top-0 z-40 border-b border-gray-200 bg-white lg:hidden dark:border-[#2a2a32] dark:bg-[#1c1c22]">
         <div className="mx-auto flex h-14 max-w-[410px] items-center justify-between px-3">
-          <button onClick={toggleTheme} aria-label="تغییر پوسته" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
+          <button onClick={toggleTheme} aria-label={t("تغییر پوسته", "Toggle theme")} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
             <Icon name={dark ? "moon" : "sun"} className="h-6 w-6" />
           </button>
           <Link href="/" className="flex items-center gap-2">
             <Logo size={30} />
-            <span className="text-[17px] font-bold">معرفی کسب و کار</span>
+            <span className="text-[17px] font-bold">{t("معرفی کسب و کار", "Business Directory")}</span>
           </Link>
-          <Link href="/notifications" aria-label="اعلان‌ها" className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
+          <Link href="/notifications" aria-label={t("اعلان‌ها", "Notifications")} className="relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
             <Icon name="bell" className="h-5 w-5" />
           </Link>
         </div>

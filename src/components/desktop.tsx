@@ -7,6 +7,7 @@ import { toFaDigits } from "@/lib/format";
 import { Icon, IconName } from "./icons";
 import { BusinessImage } from "./ui";
 import { useAuth, setTheme } from "./providers";
+import { useLang, translateText } from "@/lib/i18n";
 import { formatDistance } from "./SearchFilters";
 
 export function displayRating(b: Business): number | null {
@@ -19,11 +20,11 @@ export function PinLogo({ className }: { className?: string }) {
 }
 
 const NAV = [
-  { href: "/", label: "صفحه اصلی" },
-  { href: "/search", label: "جستجو" },
-  { href: "/categories", label: "دسته بندی ها" },
-  { href: "/register-business", label: "ثبت کسب و کار" },
-  { href: "/profile/contact", label: "تماس با ما" },
+  { href: "/", label: "صفحه اصلی", en: "Home" },
+  { href: "/search", label: "جستجو", en: "Search" },
+  { href: "/categories", label: "دسته بندی ها", en: "Categories" },
+  { href: "/register-business", label: "ثبت کسب و کار", en: "Add Business" },
+  { href: "/profile/contact", label: "تماس با ما", en: "Contact Us" },
 ];
 
 function navActive(pathname: string, href: string) {
@@ -35,6 +36,7 @@ function navActive(pathname: string, href: string) {
 export function DesktopHeader() {
   const pathname = usePathname();
   const { profile, loading } = useAuth();
+  const { t } = useLang();
   const [dark, setDark] = useState(false);
   useEffect(() => { setDark(document.documentElement.dataset.theme === "dark"); }, [pathname]);
   const toggleTheme = () => {
@@ -50,18 +52,18 @@ export function DesktopHeader() {
           {NAV.map((n) => (
             <Link key={n.href} href={n.href}
               className={`text-[15px] transition-colors hover:text-[#7c3aed] ${navActive(pathname, n.href) ? "font-bold text-[#7c3aed]" : "font-medium"}`}>
-              {n.label}
+              {t(n.label, n.en)}
             </Link>
           ))}
         </nav>
         <div className="mr-auto flex items-center gap-3">
-          <button onClick={toggleTheme} aria-label="تغییر پوسته"
+          <button onClick={toggleTheme} aria-label={t("تغییر پوسته", "Toggle theme")}
             className="flex h-10 w-10 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 dark:hover:bg-white/10">
             <Icon name={dark ? "moon" : "sun"} className="h-5 w-5" />
           </button>
           {!loading && profile ? (
             <>
-              <Link href="/notifications" aria-label="اعلان‌ها"
+              <Link href="/notifications" aria-label={t("اعلان‌ها", "Notifications")}
                 className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-gray-100 dark:hover:bg-white/10">
                 <Icon name="bell" className="h-6 w-6" />
               </Link>
@@ -71,12 +73,12 @@ export function DesktopHeader() {
                   ? <img src={profile.avatar} alt="" className="h-10 w-10 rounded-full object-cover" />
                   : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ede9fe]"><Icon name="user" className="h-5 w-5 text-[#7c3aed]" /></span>}
                 <span className="text-[15px] font-bold">
-                  {[profile.firstname ?? profile.firstName, profile.lastname ?? profile.lastName].filter(Boolean).join(" ") || profile.username || "پروفایل"}
+                  {[profile.firstname ?? profile.firstName, profile.lastname ?? profile.lastName].filter(Boolean).join(" ") || profile.username || t("پروفایل", "Profile")}
                 </span>
               </Link>
             </>
           ) : (
-            <Link href="/auth/login" className="btn-purple-d !px-7">ورود/ثبت نام</Link>
+            <Link href="/auth/login" className="btn-purple-d !px-7">{t("ورود/ثبت نام", "Login / Sign up")}</Link>
           )}
         </div>
       </div>
@@ -85,37 +87,43 @@ export function DesktopHeader() {
 }
 
 export function DesktopFooter() {
+  const { t } = useLang();
   const col = "space-y-3.5 text-[14px] text-gray-600 dark:text-gray-300";
   const head = "mb-5 text-[16px] font-extrabold text-[#7c3aed]";
   return (
     <footer className="footer-bg mt-20 hidden lg:block">
-      <div className="dwrap grid grid-cols-[1.4fr_.8fr_.8fr] gap-10 py-14">
+      <div className="dwrap grid grid-cols-[1.4fr_.8fr_.8fr_auto] gap-10 py-14">
         <div>
           <div className="flex items-center gap-3">
             <PinLogo className="h-14 w-14 rounded-2xl object-cover" />
             <span className="text-[22px] font-extrabold">اتار</span>
           </div>
           <p className="mt-5 text-[16px] font-bold leading-8 text-[#7c3aed]">
-            بهترین کسب و کارها در<br />دستان شما
+            {t("بهترین کسب و کارها در", "The best businesses in")}<br />{t("دستان شما", "your hands")}
           </p>
         </div>
         <div>
-          <h4 className={head}>دسترسی سریع</h4>
+          <h4 className={head}>{t("دسترسی سریع", "Quick Access")}</h4>
           <ul className={col}>
-            <li><Link href="/categories" className="hover:text-[#7c3aed]">دسته بندی ها</Link></li>
-            <li><Link href="/profile/businesses" className="hover:text-[#7c3aed]">کسب و کارهای من</Link></li>
-            <li><Link href="/profile/faq" className="hover:text-[#7c3aed]">سوالات متداول</Link></li>
-            <li><a href="https://otarapp.ir" target="_blank" rel="noreferrer" className="hover:text-[#7c3aed]">دانلود اپلیکیشن</a></li>
+            <li><Link href="/categories" className="hover:text-[#7c3aed]">{t("دسته بندی ها", "Categories")}</Link></li>
+            <li><Link href="/profile/businesses" className="hover:text-[#7c3aed]">{t("کسب و کارهای من", "My Businesses")}</Link></li>
+            <li><Link href="/profile/faq" className="hover:text-[#7c3aed]">{t("سوالات متداول", "FAQ")}</Link></li>
+            <li><a href="https://otarapp.ir" target="_blank" rel="noreferrer" className="hover:text-[#7c3aed]">{t("دانلود اپلیکیشن", "Download App")}</a></li>
           </ul>
         </div>
         <div>
-          <h4 className={head}>درباره ما</h4>
+          <h4 className={head}>{t("درباره ما", "About Us")}</h4>
           <ul className={col}>
-            <li><Link href="/profile/terms" className="hover:text-[#7c3aed]">قوانین و مقررات</Link></li>
-            <li><Link href="/profile/privacy" className="hover:text-[#7c3aed]">حریم خصوصی مشتریان</Link></li>
-            <li><Link href="/profile/contact" className="hover:text-[#7c3aed]">تماس با ما</Link></li>
-            <li><Link href="/profile/about" className="hover:text-[#7c3aed]">درباره ما</Link></li>
+            <li><Link href="/profile/terms" className="hover:text-[#7c3aed]">{t("قوانین و مقررات", "Terms & Conditions")}</Link></li>
+            <li><Link href="/profile/privacy" className="hover:text-[#7c3aed]">{t("حریم خصوصی مشتریان", "Customer Privacy")}</Link></li>
+            <li><Link href="/profile/contact" className="hover:text-[#7c3aed]">{t("تماس با ما", "Contact Us")}</Link></li>
+            <li><Link href="/profile/about" className="hover:text-[#7c3aed]">{t("درباره ما", "About Us")}</Link></li>
           </ul>
+        </div>
+        <div className="flex items-start justify-end">
+          <a referrerPolicy="origin" target="_blank" rel="noopener" href="https://trustseal.enamad.ir/?id=8600927&Code=51mD1kvpJ4UogPJ70HeDQEamqh7xTRV0">
+            <img src="/api/enamad" alt="نماد اعتماد الکترونیکی" style={{ cursor: "pointer" }} className="h-[100px] w-auto" />
+          </a>
         </div>
       </div>
       <div className="flex items-center justify-center gap-6 pb-8 text-[#7c3aed]">
@@ -284,16 +292,17 @@ export function Pagination({ page, totalPages, onPage }: {
   );
 }
 
-interface SideItem { href?: string; icon: IconName; label: string; onClick?: () => void }
+interface SideItem { href?: string; icon: IconName; label: string; en?: string; onClick?: () => void }
 
 export function ProfileSidebar({ title, items, active }: { title?: string; items: SideItem[]; active: string }) {
+  const { t } = useLang();
   return (
     <aside className="rounded-2xl bg-[#f1f1f3] p-6 dark:bg-[#1c1c22]">
-      {title && <h3 className="mb-6 text-[17px] font-extrabold">{title}</h3>}
+      {title && <h3 className="mb-6 text-[17px] font-extrabold">{t(title, title === "پروفایل کاربری" ? "User Profile" : title)}</h3>}
       <ul className="space-y-6">
         {items.map((it) => {
           const cls = `flex items-center gap-3.5 text-[15px] ${active === it.label ? "font-bold text-[#7c3aed]" : "font-medium hover:text-[#7c3aed]"}`;
-          const inner = (<><Icon name={it.icon} className="h-6 w-6 shrink-0" />{it.label}</>);
+          const inner = (<><Icon name={it.icon} className="h-6 w-6 shrink-0" />{t(it.label, it.en ?? it.label)}</>);
           return (
             <li key={it.label}>
               {it.href
@@ -309,12 +318,39 @@ export function ProfileSidebar({ title, items, active }: { title?: string; items
 
 export function profileSidebarItems(logout: () => void): SideItem[] {
   return [
-    { href: "/favorites", icon: "heart", label: "علاقه مندی ها" },
-    { href: "/profile/businesses", icon: "bag", label: "کسب و کارهای من" },
-    { href: "/profile/comments", icon: "heart", label: "نظرات من" },
-    { href: "/profile/settings", icon: "settings", label: "تنظیمات" },
-    { icon: "log-out", label: "خروج", onClick: logout },
+    { href: "/favorites", icon: "heart", label: "علاقه مندی ها", en: "Favorites" },
+    { href: "/profile/businesses", icon: "bag", label: "کسب و کارهای من", en: "My Businesses" },
+    { href: "/profile/comments", icon: "support", label: "نظرات من", en: "My Reviews" },
+    { href: "/profile/edit", icon: "user", label: "اطلاعات حساب کاربری", en: "Account Info" },
+    { href: "/profile/change-password", icon: "lock", label: "تغییر رمز عبور", en: "Change Password" },
+    { href: "/profile/settings/devices", icon: "laptop", label: "مدیریت دستگاه‌ها", en: "Manage Devices" },
+    { href: "/profile/settings/theme", icon: "sliders", label: "پوسته", en: "Theme" },
+    { href: "/profile/language", icon: "globe", label: "زبان برنامه", en: "App Language" },
+    { href: "/notifications", icon: "bell", label: "اعلان ها", en: "Notifications" },
+    { href: "/profile/contact", icon: "phone", label: "تماس با ما", en: "Contact Us" },
+    { href: "/profile/faq", icon: "help", label: "راهنما و سؤالات متداول", en: "Help & FAQ" },
+    { href: "/profile/about", icon: "info", label: "درباره ما", en: "About Us" },
+    { href: "/profile/terms", icon: "terms", label: "قوانین و شرایط", en: "Terms & Conditions" },
+    { href: "/profile/privacy", icon: "lock", label: "حریم خصوصی", en: "Privacy" },
+    { icon: "log-out", label: "خروج", en: "Log out", onClick: logout },
   ];
+}
+
+export function ProfileDesktop({ title, active, children }: {
+  title?: string; active: string; children: React.ReactNode;
+}) {
+  const { profile, logout } = useAuth();
+  const { lang } = useLang();
+  const items = profile ? profileSidebarItems(logout) : profileSidebarItems(logout).filter((i) => i.label !== "خروج");
+  return (
+    <div className="dwrap grid grid-cols-[300px_1fr] items-start gap-10 pb-20 pt-12">
+      <ProfileSidebar title="پروفایل کاربری" items={items} active={active} />
+      <div className="min-w-0">
+        {title && <h1 className="mb-8 text-[26px] font-extrabold">{translateText(lang, title)}</h1>}
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export function settingsSidebarItems(logout: () => void): SideItem[] {
@@ -331,9 +367,10 @@ export function settingsSidebarItems(logout: () => void): SideItem[] {
 export function StaticShell({ title, illustration, children }: {
   title: string; illustration?: string; children: React.ReactNode;
 }) {
+  const { lang } = useLang();
   return (
     <div className="dwrap relative pb-24 pt-14">
-      <h1 className="text-center text-[34px] font-extrabold text-[#7c3aed]">{title}</h1>
+      <h1 className="text-center text-[34px] font-extrabold text-[#7c3aed]">{translateText(lang, title)}</h1>
       <div className="relative z-10">{children}</div>
       {illustration && (
         // eslint-disable-next-line @next/next/no-img-element

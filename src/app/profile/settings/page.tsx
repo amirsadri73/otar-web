@@ -7,8 +7,9 @@ import { useAuth } from "@/components/providers";
 import { Icon, IconName } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { Toggle } from "@/components/SearchFilters";
-import { ProfileSidebar, settingsSidebarItems } from "@/components/desktop";
+import { ProfileDesktop } from "@/components/desktop";
 import JalaliDatePicker from "@/components/JalaliDatePicker";
+import { useLang } from "@/lib/i18n";
 
 const ROWS: { href: string; icon: IconName; title: string }[] = [
   { href: "/profile/settings/devices", icon: "laptop", title: "مدیریت دستگاه‌ها" },
@@ -28,7 +29,8 @@ function DField({ label, required, ...props }: {
 }
 
 export default function SettingsPage() {
-  const { profile, loading, refreshProfile, logout } = useAuth();
+  const { profile, loading, refreshProfile } = useAuth();
+  const { t } = useLang();
   const [form, setForm] = useState({ username: "", firstname: "", lastname: "", mobileNumber: "", nationalCode: "", birthDate: "", email: "", bio: "" });
   const [changePass, setChangePass] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -99,11 +101,8 @@ export default function SettingsPage() {
       </div>
 
       <div className="hidden lg:block">
-        <div className="dwrap pb-20 pt-12">
-          <h1 className="mb-9 text-[26px] font-extrabold">تنظیمات</h1>
-          <div className="grid grid-cols-[300px_1fr_300px] items-start gap-10">
-            <ProfileSidebar items={settingsSidebarItems(logout)} active="اطلاعات حساب کاربری" />
-
+        <ProfileDesktop title="تنظیمات" active="اطلاعات حساب کاربری">
+          <div className="grid grid-cols-[1fr_300px] items-start gap-10">
             {loading ? (
               <LimeSpinner />
             ) : !profile ? (
@@ -112,7 +111,7 @@ export default function SettingsPage() {
               </p>
             ) : (
               <div>
-                <h2 className="mb-7 text-[22px] font-extrabold">اطلاعات حساب کاربری</h2>
+                <h2 className="mb-7 text-[22px] font-extrabold">{t("اطلاعات حساب کاربری", "Account Info")}</h2>
                 <div className="space-y-5">
                   <DField label="نام و نام خانوادگی" required value={fullName} onChange={setFullName} />
                   <DField label="شماره موبایل" required value={form.mobileNumber} onChange={set("mobileNumber")} dir="ltr" maxLength={11} />
@@ -176,7 +175,7 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
-        </div>
+        </ProfileDesktop>
       </div>
     </>
   );

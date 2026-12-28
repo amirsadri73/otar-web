@@ -4,6 +4,8 @@ import { apiClient, getInstallationId, NotificationItem } from "@/lib/api";
 import { Icon, IconName } from "@/components/icons";
 import { timeAgoFa } from "@/lib/format";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
+import { ProfileDesktop } from "@/components/desktop";
+import { useLang } from "@/lib/i18n";
 
 function notifIcon(n: NotificationItem): IconName {
   const t = `${n.title ?? ""} ${n.body ?? n.message ?? ""}`;
@@ -13,6 +15,7 @@ function notifIcon(n: NotificationItem): IconName {
 }
 
 export default function NotificationsPage() {
+  const { t } = useLang();
   const [tab, setTab] = useState<"all" | "unread" | "read">("all");
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   useEffect(() => {
@@ -39,8 +42,8 @@ export default function NotificationsPage() {
         <SubPage>
           <SubHeader title="اعلان‌ها" circled fallback="/" />
           <div className="mt-5 flex rounded-full border border-[#7c3aed] p-1">
-            <button onClick={() => setTab("unread")} className={seg(tab === "unread")}>خوانده‌نشده</button>
-            <button onClick={() => setTab("all")} className={seg(tab === "all")}>همه</button>
+            <button onClick={() => setTab("unread")} className={seg(tab === "unread")}>{t("خوانده‌نشده", "Unread")}</button>
+            <button onClick={() => setTab("all")} className={seg(tab === "all")}>{t("همه", "All")}</button>
           </div>
 
           {items === null ? (
@@ -65,20 +68,20 @@ export default function NotificationsPage() {
       </div>
 
       <div className="hidden lg:block">
-        <div className="dwrap pb-20 pt-12">
-          <div className="mx-auto max-w-[1120px]">
+        <ProfileDesktop active="اعلان ها">
+          <div className="max-w-[1120px]">
             <div className="flex items-start justify-between gap-6">
               <div>
                 <h1 className="flex items-center gap-3 text-[26px] font-extrabold">
                   <Icon name="bell" className="h-8 w-8 text-[#7c3aed]" />
-                  اعلان ها
+                  {t("اعلان ها", "Notifications")}
                 </h1>
-                <p className="mt-3 text-[15px] text-gray-600 dark:text-gray-300">همه اعلان های شما در یکجا</p>
+                <p className="mt-3 text-[15px] text-gray-600 dark:text-gray-300">{t("همه اعلان های شما در یکجا", "All your notifications in one place")}</p>
               </div>
-              <div className="flex shrink-0 gap-2.5 pt-10">
-                <button onClick={() => setTab("all")} className={filterBtn(tab === "all")}>همه</button>
-                <button onClick={() => setTab("unread")} className={filterBtn(tab === "unread")}>خوانده نشده</button>
-                <button onClick={() => setTab("read")} className={filterBtn(tab === "read")}>خوانده شده</button>
+              <div className="flex shrink-0 gap-2.5">
+                <button onClick={() => setTab("all")} className={filterBtn(tab === "all")}>{t("همه", "All")}</button>
+                <button onClick={() => setTab("unread")} className={filterBtn(tab === "unread")}>{t("خوانده نشده", "Unread")}</button>
+                <button onClick={() => setTab("read")} className={filterBtn(tab === "read")}>{t("خوانده شده", "Read")}</button>
               </div>
             </div>
 
@@ -88,7 +91,7 @@ export default function NotificationsPage() {
               <div className="flex flex-col items-center pt-20 text-center">
                 <Icon name="bell" className="h-20 w-20 text-gray-300" />
                 <p className="mt-5 text-[15px] text-gray-500">
-                  {tab === "read" ? "اعلان خوانده‌شده‌ای ندارید." : "اعلان خوانده‌نشده‌ای ندارید."}
+                  {tab === "read" ? t("اعلان خوانده‌شده‌ای ندارید.", "No read notifications.") : t("اعلان خوانده‌نشده‌ای ندارید.", "No unread notifications.")}
                 </p>
               </div>
             ) : (
@@ -110,7 +113,7 @@ export default function NotificationsPage() {
               </div>
             )}
           </div>
-        </div>
+        </ProfileDesktop>
       </div>
     </>
   );

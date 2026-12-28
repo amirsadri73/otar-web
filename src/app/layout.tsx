@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 import { AuthProvider, ThemeProvider } from "@/components/providers";
+import { LangProvider } from "@/lib/i18n";
 
 export const viewport: Viewport = { themeColor: "#7C3AED" };
 
@@ -19,13 +20,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Script
           id="otar-theme-init"
           strategy="beforeInteractive"
-        >{`(function(){try{var m=localStorage.getItem('otar_theme')||'system';var d=m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}})();`}</Script>
+        >{`(function(){try{var m=localStorage.getItem('otar_theme')||'system';var d=m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';var l=localStorage.getItem('otar_lang')==='en'?'en':'fa';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();`}</Script>
       </head>
       <body>
         <ThemeProvider>
-          <AuthProvider>
-            <AppShell>{children}</AppShell>
-          </AuthProvider>
+          <LangProvider>
+            <AuthProvider>
+              <AppShell>{children}</AppShell>
+            </AuthProvider>
+          </LangProvider>
         </ThemeProvider>
       </body>
     </html>

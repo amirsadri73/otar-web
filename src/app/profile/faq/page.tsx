@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { SubHeader, SubPage } from "@/components/SubHeader";
-import { StaticShell } from "@/components/desktop";
+import { ProfileDesktop } from "@/components/desktop";
 
 const FAQS = [
   { q: "چگونه کسب‌وکار ثبت کنم؟", a: "برای ثبت کسب‌وکار جدید، به بخش پروفایل بروید، گزینه «ثبت کسب‌وکار جدید» را انتخاب کنید و اطلاعات موردنیاز را وارد کنید." },
@@ -60,23 +60,19 @@ export default function FaqPage() {
     </SubPage>
     </div>
     <div className="hidden lg:block">
-      <StaticShell title="راهنما" illustration="/images/desktop/faq.png">
-        <div className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/desktop/guide-help.png" alt=""
-            className="pointer-events-none absolute bottom-0 left-0 hidden w-[300px] xl:block" />
-          <div className="mx-auto mt-14 w-[480px] max-w-full space-y-4">
-            {TOPICS.map((t, i) => (
-              <DAccordion key={t.t} title={t.t} isOpen={guideOpen === i}
-                onToggle={() => setGuideOpen(guideOpen === i ? null : i)}>
-                <p>{t.d}</p>
-                <Link href={t.href} className="mt-2 inline-block font-bold text-[#7c3aed] hover:underline">{t.label}</Link>
-              </DAccordion>
-            ))}
-          </div>
+      <ProfileDesktop title="راهنما و سؤالات متداول" active="راهنما و سؤالات متداول">
+        <h2 className="mb-5 text-[20px] font-extrabold">راهنما</h2>
+        <div className="space-y-4">
+          {TOPICS.map((t, i) => (
+            <DAccordion key={t.t} title={t.t} isOpen={guideOpen === i}
+              onToggle={() => setGuideOpen(guideOpen === i ? null : i)}>
+              <p>{t.d}</p>
+              <Link href={t.href} className="mt-2 inline-block font-bold text-[#7c3aed] hover:underline">{t.label}</Link>
+            </DAccordion>
+          ))}
         </div>
-        <h2 className="mt-24 text-center text-[34px] font-extrabold text-[#7c3aed]">سوالات متداول</h2>
-        <div className="mx-auto mt-14 w-[480px] max-w-full space-y-4">
+        <h2 className="mb-5 mt-10 text-[20px] font-extrabold">سوالات متداول</h2>
+        <div className="space-y-4">
           {FAQS.map((f, i) => (
             <DAccordion key={i} title={f.q} isOpen={open === i}
               onToggle={() => setOpen(open === i ? null : i)}>
@@ -84,7 +80,7 @@ export default function FaqPage() {
             </DAccordion>
           ))}
         </div>
-      </StaticShell>
+      </ProfileDesktop>
     </div>
     </>
   );

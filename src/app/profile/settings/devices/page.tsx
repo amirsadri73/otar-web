@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { apiClient, DeviceItem } from "@/lib/api";
-import { useAuth } from "@/components/providers";
 import { Icon } from "@/components/icons";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
-import { ProfileSidebar, settingsSidebarItems } from "@/components/desktop";
+import { ProfileDesktop } from "@/components/desktop";
+import { useLang } from "@/lib/i18n";
 
 export default function DevicesPage() {
-  const { logout } = useAuth();
+  const { t } = useLang();
   const [devices, setDevices] = useState<DeviceItem[] | null>(null);
   useEffect(() => {
     apiClient<{ data: DeviceItem[] }>("/profile/devices")
@@ -21,11 +21,11 @@ export default function DevicesPage() {
     <>
       <div className="lg:hidden">
         <SubPage>
-          <SubHeader title="مدیریت دستگاه‌ها" fallback="/profile/settings" />
+          <SubHeader title={t("مدیریت دستگاه‌ها", "Manage Devices")} fallback="/profile/settings" />
           {devices === null ? (
-            <LimeSpinner label="در حال بارگذاری دستگاه‌ها..." />
+            <LimeSpinner label={t("در حال بارگذاری دستگاه‌ها...", "Loading devices...")} />
           ) : devices.length === 0 ? (
-            <p className="py-14 text-center text-sm text-gray-500">دستگاه واردشده‌ای پیدا نشد.</p>
+            <p className="py-14 text-center text-sm text-gray-500">{t("دستگاه واردشده‌ای پیدا نشد.", "No signed-in devices found.")}</p>
           ) : (
             <ul className="divide-y divide-gray-100 dark:divide-[#2a2a32]">
               {devices.map((d) => {
@@ -48,14 +48,12 @@ export default function DevicesPage() {
       </div>
 
       <div className="hidden lg:block">
-        <div className="dwrap grid grid-cols-[300px_1fr] items-start gap-10 pb-20 pt-12">
-          <ProfileSidebar items={settingsSidebarItems(logout)} active="" />
-          <div className="mx-auto w-full max-w-[640px]">
-            <h1 className="mb-7 text-[26px] font-extrabold">مدیریت دستگاه‌ها</h1>
+        <ProfileDesktop title={t("مدیریت دستگاه‌ها", "Manage Devices")} active="مدیریت دستگاه‌ها">
+          <div className="max-w-[640px]">
             {devices === null ? (
-              <LimeSpinner label="در حال بارگذاری دستگاه‌ها..." />
+              <LimeSpinner label={t("در حال بارگذاری دستگاه‌ها...", "Loading devices...")} />
             ) : devices.length === 0 ? (
-              <p className="py-14 text-center text-[15px] text-gray-500">دستگاه واردشده‌ای پیدا نشد.</p>
+              <p className="py-14 text-center text-[15px] text-gray-500">{t("دستگاه واردشده‌ای پیدا نشد.", "No signed-in devices found.")}</p>
             ) : (
               <ul className="space-y-3">
                 {devices.map((d) => {
@@ -78,7 +76,7 @@ export default function DevicesPage() {
               </ul>
             )}
           </div>
-        </div>
+        </ProfileDesktop>
       </div>
     </>
   );
