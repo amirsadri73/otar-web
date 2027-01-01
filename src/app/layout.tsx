@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 import { AuthProvider, ThemeProvider } from "@/components/providers";
+import PushProvider from "@/components/PushProvider";
 import { LangProvider } from "@/lib/i18n";
 
 export const viewport: Viewport = { themeColor: "#7C3AED" };
@@ -26,7 +27,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <LangProvider>
             <AuthProvider>
-              <AppShell>{children}</AppShell>
+              <PushProvider>
+                <AppShell>{children}</AppShell>
+              </PushProvider>
             </AuthProvider>
           </LangProvider>
         </ThemeProvider>

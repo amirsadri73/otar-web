@@ -6,6 +6,7 @@ import { timeAgoFa } from "@/lib/format";
 import { LimeSpinner, SubHeader, SubPage } from "@/components/SubHeader";
 import { ProfileDesktop } from "@/components/desktop";
 import { useLang } from "@/lib/i18n";
+import PushNotifications from "@/components/PushNotifications";
 
 function notifIcon(n: NotificationItem): IconName {
   const t = `${n.title ?? ""} ${n.body ?? n.message ?? ""}`;
@@ -41,6 +42,7 @@ export default function NotificationsPage() {
       <div className="lg:hidden">
         <SubPage>
           <SubHeader title="اعلان‌ها" circled fallback="/" />
+          <PushNotifications />
           <div className="mt-5 flex rounded-full border border-[#7c3aed] p-1">
             <button onClick={() => setTab("unread")} className={seg(tab === "unread")}>{t("خوانده‌نشده", "Unread")}</button>
             <button onClick={() => setTab("all")} className={seg(tab === "all")}>{t("همه", "All")}</button>
@@ -84,6 +86,7 @@ export default function NotificationsPage() {
                 <button onClick={() => setTab("read")} className={filterBtn(tab === "read")}>{t("خوانده شده", "Read")}</button>
               </div>
             </div>
+            <PushNotifications />
 
             {items === null ? (
               <LimeSpinner label="در حال دریافت اعلان‌ها..." />

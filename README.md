@@ -27,6 +27,15 @@ npm start
 # .env.local
 NESHAN_API_KEY=
 NEXT_PUBLIC_NESHAN_WEB_API_KEY=
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=
+NEXT_PUBLIC_FIREBASE_VAPID_KEY=
+NEXT_PUBLIC_FCM_TOKEN_ENDPOINT=
 ```
 
 - `NESHAN_API_KEY`: کلید سرویس نشان برای تبدیل مختصات به آدرس. فقط در سرور استفاده
@@ -36,6 +45,12 @@ NEXT_PUBLIC_NESHAN_WEB_API_KEY=
   برای نمایش تایل‌های نقشه. کلید سرویس نشان برای تایل‌های نقشه کار نمی‌کند. اگر
   این کلید نباشد یا بارگذاری تایل‌ها با نشان شکست بخورد، نقشه با تایل‌های
   OpenStreetMap نمایش داده می‌شود.
+- متغیرهای `NEXT_PUBLIC_FIREBASE_*`: تنظیمات اپ وب Firebase و کلید عمومی
+  Web Push. مقدار پیش‌فرض پروژه‌ی `otar-services-app` در کد هست و این متغیرها
+  فقط برای جایگزین‌کردن آن لازم‌اند.
+- `NEXT_PUBLIC_FCM_TOKEN_ENDPOINT`: مسیر ثبت توکن مرورگر در API اتار، مثل
+  `/notifications/token`. تا وقتی خالی است، توکن فقط در مرورگر نگه داشته
+  می‌شود و برای بک‌اند ارسال نمی‌شود.
 
 ## ساختار
 
@@ -69,6 +84,25 @@ public/             فونت‌ها و تصاویر
   نشان می‌دهد و اگر نشان در دسترس نباشد یا تایلی بارگذاری نشود، خودکار به
   OpenStreetMap برمی‌گردد. آدرس معکوس هم اول با Neshan و در صورت خطا با Nominatim
   گرفته می‌شود؛ این درخواست از مسیر `/api/geo/reverse` و سمت سرور انجام می‌شود.
+
+## اعلان وب
+
+اعلان مرورگر با Firebase Cloud Messaging کار می‌کند. کاربر از صفحه‌ی
+`/notifications` آن را فعال می‌کند؛ اجازه فقط با زدن دکمه‌ی فعال‌سازی خواسته
+می‌شود. فایل `public/firebase-messaging-sw.js` اعلان‌های پس‌زمینه را نشان
+می‌دهد و وقتی سایت باز است، اعلان به‌صورت پیام بالای صفحه نمایش داده می‌شود.
+
+برای ارسال واقعی، بک‌اند باید توکن هر مرورگر را ذخیره کند. وقتی
+`NEXT_PUBLIC_FCM_TOKEN_ENDPOINT` تنظیم شود، توکن با بدنه‌ی
+`{token, fcmToken, installationId, platform: "web"}` به همان مسیر در API اتار
+ارسال می‌شود. اعلان پس‌زمینه می‌تواند `notification` داشته باشد یا فقط `data`
+با کلیدهای `title`، `body` و `url` باشد.
+
+ارسال اعلان از پنل مدیریت انجام می‌شود که پروژه‌ی جداگانه‌ای است و به چهار
+مسیر API وصل می‌شود: `POST /admin/push/all` (همه دستگاه‌ها)،
+`POST /admin/push/authenticated` (کاربران لاگین‌شده)،
+`POST /admin/push/guests` (مهمان‌ها) و `POST /admin/push/users`
+(کاربران انتخابی با `userUuids`). بدنه‌ی همه `{title, body}` است.
 
 ## طراحی
 
